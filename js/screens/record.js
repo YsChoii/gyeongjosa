@@ -173,6 +173,9 @@ export function recordScreen({ ledger, nav, record, person }) {
     form.classList.add('typing');
     window.visualViewport.addEventListener('resize', reveal);
     setTimeout(reveal, 400); // 자판이 이미 떠 있으면 resize 가 오지 않는다
+    // 적힌 금액이 있으면 모두 선택해, 바로 치면 새 금액이 된다. 검색 칸과 같은 방식이고,
+    // 아이폰은 누른 뒤에 커서를 놓으므로 그 뒤로 미룬다.
+    if (amount.value) setTimeout(() => amount.select(), 50);
   });
   amount.addEventListener('blur', () => window.visualViewport.removeEventListener('resize', reveal));
 
