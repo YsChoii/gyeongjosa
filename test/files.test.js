@@ -10,7 +10,7 @@ test('앱 파일은 모두 오프라인 목록(sw.js)에 있다', () => {
   const scripts = readdirSync(new URL('js/', root), { recursive: true })
     .filter((name) => name.endsWith('.js'))
     .map((name) => `js/${name}`);
-  const needed = [...scripts, 'index.html', 'check.html', 'check.js', 'style.css',
+  const needed = [...scripts, 'index.html', 'style.css',
     'manifest.webmanifest', 'vendor/xlsx.mini.min.js'];
   assert.deepEqual(needed.filter((file) => !listed.includes(file)), []);
 });

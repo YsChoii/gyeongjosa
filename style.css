@@ -50,7 +50,6 @@ main {
 }
 
 h1 { font-size: 1.6rem; margin: 0.25rem 0; }
-h1 small { font-size: 0.9rem; color: var(--sub); font-weight: normal; }
 h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
 p { margin: 0.5rem 0; }
 a { color: var(--accent); }
@@ -61,11 +60,9 @@ a { color: var(--accent); }
 .given { color: var(--given); }
 .error { color: var(--error); }
 .warning { color: var(--given); font-weight: 600; }
-.error:empty, .warning:empty, [role="status"]:empty, .result:empty { display: none; }
-.result { white-space: pre-line; overflow-wrap: anywhere; }
+.error:empty, .warning:empty, [role="status"]:empty { display: none; }
 .empty, .footnote { color: var(--sub); text-align: center; }
 .footnote { font-size: 0.85rem; margin-top: 1rem; }
-.footnote a { color: var(--sub); }
 
 .top {
   display: flex;
@@ -74,7 +71,7 @@ a { color: var(--accent); }
   gap: 0.5rem;
   min-height: 44px;
 }
-.top a, .back { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.top a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 
 section, .card {
   display: block;
@@ -199,20 +196,3 @@ ul.rows { list-style: none; padding: 0 1rem; }
 .by-event thead th { border-top: 0; color: var(--sub); font-weight: normal; }
 .by-event th:first-child { text-align: left; overflow-wrap: anywhere; }
 .by-event td { white-space: nowrap; padding-left: 0.75rem; }
-
-/* 시험 화면(check.html) */
-.buttons { display: flex; gap: 0.5rem; }
-.buttons button { flex: 1; }
-section > button, .buttons button {
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 0;
-  border-radius: 10px;
-  background: var(--button);
-  color: #fff;
-}
-section > button.button.secondary { background: var(--field); color: var(--accent); border: 1px solid var(--line); border-radius: 12px; }
-section > button.button { min-height: 48px; border-radius: 12px; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin: 0.5rem 0; }
-dt { color: var(--sub); }
-dd { margin: 0; }

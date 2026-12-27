@@ -108,7 +108,6 @@ export function listScreen({ ledger }) {
           update();
         })),
     results,
-    h('p', { class: 'footnote' }, h('a', { href: 'check.html' }, '저장 시험 화면')),
     h('div', { class: 'bottom' }, h('a', { class: 'button', href: '#/record/new' }, '기록 더하기')),
   ];
 }
