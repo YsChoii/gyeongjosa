@@ -5,7 +5,7 @@ import {
   groupByPerson, parseAmount, parseDate,
 } from './model.js';
 
-export const HEADERS = ['이름', '대분류', '소분류', '행사', '수입 금액', '지출 금액', '날짜', '메모'];
+export const HEADERS = ['이름', '대분류', '소분류', '행사', '수입 금액', '지출 금액', '날짜(2025-03-02)', '메모'];
 const REQUIRED = ['이름', '대분류', '행사', '수입 금액', '지출 금액'];
 // 옛 이름의 열도 읽는다.
 const OLD_HEADERS = { '수입 금액': '받은 금액', '지출 금액': '준 금액' };
@@ -32,10 +32,13 @@ export function toRows(people, records) {
   return rows;
 }
 
+// 머리줄의 괄호 속 설명과 빈칸은 빼고 견준다.
+const headerName = (text) => clean(text).replace(/[(（][^)）]*[)）]/g, '').replace(/\s/g, '');
+
 // rows[0] 이 머리줄. 읽지 못한 줄은 errors 에 줄 번호와 까닭을 남기고 통째로 건너뛴다.
 export function fromRows(rows, options = {}) {
-  const columns = (rows[0] ?? []).map((cell) => clean(cell).replace(/\s/g, ''));
-  const find = (header) => columns.indexOf(header?.replace(/\s/g, ''));
+  const columns = (rows[0] ?? []).map(headerName);
+  const find = (header) => (header ? columns.indexOf(headerName(header)) : -1);
   const indexOf = (header) => (find(header) >= 0 ? find(header) : find(OLD_HEADERS[header]));
   const missing = REQUIRED.filter((header) => indexOf(header) < 0);
   if (missing.length > 0) {
@@ -85,7 +88,7 @@ export function fromRows(rows, options = {}) {
 
 export function writeWorkbook(XLSX, rows) {
   const sheet = XLSX.utils.aoa_to_sheet(rows);
-  sheet['!cols'] = [10, 10, 12, 8, 12, 12, 12, 24].map((wch) => ({ wch }));
+  sheet['!cols'] = [10, 10, 12, 8, 12, 12, 18, 24].map((wch) => ({ wch }));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, '장부');
   return XLSX.write(book, { type: 'array', bookType: 'xlsx' });

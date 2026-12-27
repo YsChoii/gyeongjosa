@@ -73,6 +73,17 @@ test('옛 열 이름(받은 금액, 준 금액)도 읽는다', () => {
     [['received', 30000], ['given', 20000]]);
 });
 
+test('날짜 열은 괄호 설명이 있어도 없어도 읽는다', () => {
+  assert.ok(HEADERS.includes('날짜(2025-03-02)'));
+  for (const header of ['날짜(2025-03-02)', '날짜', '날짜 （예: 2025.3.2）']) {
+    const parsed = fromRows([
+      ['이름', '대분류', '행사', '수입 금액', '지출 금액', header],
+      ['한여섯', '친구', '결혼', 30000, '', '2025-03-02'],
+    ]);
+    assert.equal(parsed.records[0].date, '2025-03-02', header);
+  }
+});
+
 test('꼭 있어야 하는 열이 없으면 던진다', () => {
   assert.throws(() => fromRows([['이름', '축의']]), /대분류, 행사, 수입 금액, 지출 금액/);
   assert.throws(() => fromRows([]), /이름/);
