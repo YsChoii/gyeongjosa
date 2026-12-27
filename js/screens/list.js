@@ -55,7 +55,7 @@ function categoryOptions(people) {
   return options;
 }
 
-export function listScreen({ ledger }) {
+export function listScreen({ ledger, nav }) {
   const { people, records } = ledger.state;
   const events = usedValues(records, 'event');
   const categories = categoryOptions(people);
@@ -142,6 +142,12 @@ export function listScreen({ ledger }) {
         })),
     notice,
     results,
-    h('div', { class: 'bottom' }, h('a', { class: 'button', href: '#/record/new' }, '기록 더하기')),
+    h('div', { class: 'bottom' }, h('a', {
+      class: 'button', href: '#/record/new',
+      onclick: (event) => {
+        event.preventDefault();
+        nav.open('#/record/new');
+      },
+    }, '기록 더하기')),
   ].filter(Boolean);
 }

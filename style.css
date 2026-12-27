@@ -230,7 +230,7 @@ ul.rows { list-style: none; padding: 0 1rem; }
 .matches { margin: -0.25rem 0 0.75rem; border: 1px solid var(--line); }
 
 .choice { display: flex; gap: 0.75rem; align-items: flex-start; margin: 0.75rem 0; }
-.choice input { width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; accent-color: var(--button); }
+.choice input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; accent-color: var(--button); }
 .choice strong, .choice .sub { display: block; }
 .outcome { font-weight: 600; }
 .errors { max-height: 12rem; overflow: auto; padding-left: 1.25rem; font-size: 0.9rem; }

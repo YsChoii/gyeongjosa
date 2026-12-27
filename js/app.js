@@ -20,6 +20,14 @@ let listScroll = 0;
 let onList = false;
 
 const nav = {
+  // 누른 그 순간에 바로 그린다. 링크를 그대로 두면 hashchange 를 기다리게 되는데,
+  // 아이폰은 그 뒤에 한 focus 로는 자판을 띄우지 않는다.
+  open(hash) {
+    depth += 1;
+    history.pushState({ depth }, '', hash);
+    render();
+    root.querySelector('[data-autofocus]')?.focus();
+  },
   replace(hash) {
     history.replaceState({ depth }, '', hash);
     render();

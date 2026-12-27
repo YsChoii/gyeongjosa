@@ -17,6 +17,7 @@ function personPicker(ledger, firstName) {
 
   const name = h('input', {
     type: 'text', value: firstName, autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'done',
+    'data-autofocus': firstName ? false : '', // 빈 새 기록은 이름부터 친다
   });
   const matches = h('ul', { class: 'card rows matches' });
   const warning = h('p', { class: 'warning', role: 'status' });
