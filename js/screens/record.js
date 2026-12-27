@@ -1,0 +1,161 @@
+// 기록 입력과 고치기
+
+import { RECEIVED, GIVEN, clean, comparePeople, parseAmount, usedValues } from '../model.js';
+import { h, categoryLabel, localDay, topBar, choiceField } from '../dom.js';
+
+const FIRST_EVENTS = ['결혼', '장례'];
+
+// 사람 고르기: 이름을 치면 있는 사람이 뜨고, 없으면 분류를 적어 새로 만든다.
+function personPicker(ledger) {
+  let picked = null;
+  const { people } = ledger.state;
+
+  const name = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'done' });
+  const matches = h('ul', { class: 'card rows matches' });
+  const warning = h('p', { class: 'warning', role: 'status' });
+  const newPerson = () => ({
+    name: name.value, category: category.input.value, subcategory: subcategory.input.value,
+  });
+  const check = () => {
+    const same = ledger.findPerson(newPerson());
+    warning.textContent = same ? '이미 등록된 사람입니다. 저장하면 이 사람에게 기록을 더합니다.' : '';
+  };
+  const category = choiceField({
+    label: '대분류',
+    options: () => usedValues(people, 'category'),
+    onChange: () => {
+      subcategory.refresh();
+      check();
+    },
+  });
+  const subcategory = choiceField({
+    label: '소분류',
+    optional: true,
+    options: () => usedValues(
+      people.filter((person) => person.category === clean(category.input.value)), 'subcategory'),
+    onChange: check,
+  });
+  const fresh = h('div', { hidden: true },
+    h('p', { class: 'sub' }, '새 사람'), category.node, subcategory.node, warning);
+
+  const chosen = h('div', { class: 'picked', hidden: true });
+  const search = h('div', null,
+    h('label', { class: 'field' }, h('span', null, '이름'), name), matches, fresh);
+
+  const pick = (person) => {
+    picked = person;
+    search.hidden = Boolean(person);
+    chosen.hidden = !person;
+    if (!person) return;
+    chosen.replaceChildren(
+      h('div', { class: 'grow' }, h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person))),
+      h('button', { type: 'button', class: 'plain', onclick: () => pick(null) }, '바꾸기'));
+  };
+  const update = () => {
+    const query = clean(name.value).toLowerCase();
+    const found = query
+      ? people.filter((person) => person.name.toLowerCase().includes(query)).sort(comparePeople).slice(0, 6)
+      : [];
+    matches.replaceChildren(...found.map((person) => h('li', null,
+      h('button', { type: 'button', onclick: () => pick(person) },
+        h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person))))));
+    matches.hidden = found.length === 0;
+    fresh.hidden = !query;
+    check();
+  };
+  name.addEventListener('input', update);
+  update();
+
+  return {
+    node: h('div', { class: 'card' }, chosen, search),
+    value: () => (picked ? { personId: picked.id } : { person: newPerson() }),
+  };
+}
+
+export function recordScreen({ ledger, nav, record, person }) {
+  const picker = person ? null : personPicker(ledger);
+  const { records } = ledger.state;
+
+  const event = choiceField({
+    label: '행사',
+    value: record?.event,
+    options: () => [...new Set([...usedValues(records, 'event'), ...FIRST_EVENTS])],
+  });
+
+  const direction = (value, text) => h('label', null,
+    h('input', { type: 'radio', name: 'direction', value, checked: record?.direction === value }),
+    h('span', null, text));
+
+  const amount = h('input', {
+    type: 'text', inputmode: 'numeric', autocomplete: 'off',
+    value: record ? record.amount.toLocaleString('ko-KR') : '',
+    oninput: () => {
+      const digits = amount.value.replace(/\D/g, '').slice(0, 12);
+      amount.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+    },
+  });
+
+  const date = h('input', { type: 'date', value: record ? record.date : localDay() });
+  const memo = h('textarea', { rows: '2' });
+  memo.value = record?.memo ?? '';
+
+  const error = h('p', { class: 'error', role: 'alert' });
+  const save = h('button', { type: 'submit', class: 'button' }, '저장');
+
+  const submit = async (submitted) => {
+    submitted.preventDefault();
+    error.textContent = '';
+    save.disabled = true;
+    try {
+      const saved = await ledger.saveRecord({
+        id: record?.id,
+        ...(picker ? picker.value() : { personId: person.id }),
+        event: event.input.value,
+        direction: form.elements.direction.value,
+        amount: parseAmount(amount.value),
+        date: date.value,
+        memo: memo.value,
+      });
+      // 사람 화면에서 왔으면 돌아가고, 첫 화면에서 왔으면 그 사람 화면으로 간다.
+      if (person) nav.back(`#/person/${saved.personId}`);
+      else nav.replace(`#/person/${saved.personId}`);
+    } catch (failure) {
+      error.textContent = failure.message;
+      save.disabled = false;
+    }
+  };
+
+  const remove = async () => {
+    if (!confirm('이 기록을 지울까요? 되돌릴 수 없습니다.')) return;
+    try {
+      await ledger.deleteRecord(record.id);
+      nav.back(`#/person/${person.id}`);
+    } catch (failure) {
+      error.textContent = failure.message;
+    }
+  };
+
+  const form = h('form', { onsubmit: submit },
+    picker
+      ? picker.node
+      : h('div', { class: 'card picked' },
+        h('div', { class: 'grow' }, h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person)))),
+    h('div', { class: 'card' },
+      event.node,
+      h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': '받음 또는 줌' },
+        direction(RECEIVED, '받음'), direction(GIVEN, '줌')),
+      h('label', { class: 'field' }, h('span', null, '금액 (원)'), amount),
+      h('div', { class: 'field' },
+        h('label', null, h('span', null, '날짜'), date),
+        h('button', { type: 'button', class: 'plain', onclick: () => { date.value = ''; } }, '날짜 비우기')),
+      h('details', { open: Boolean(record?.memo) }, h('summary', null, '메모'), memo)),
+    error,
+    save,
+    record && h('button', { type: 'button', class: 'button danger', onclick: remove }, '이 기록 지우기'));
+
+  return [
+    topBar(h('button', { type: 'button', class: 'plain', onclick: () => nav.back() }, '‹ 취소')),
+    h('h1', null, record ? '기록 고치기' : '기록 더하기'),
+    form,
+  ];
+}
