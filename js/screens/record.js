@@ -121,11 +121,7 @@ export function recordScreen({ ledger, nav, record, person }) {
   });
 
   const direction = (value, text) => h('label', null,
-    // 고르면 바로 금액을 적을 수 있게. 아이폰은 누른 그 순간에 focus 해야 자판이 뜬다.
-    h('input', {
-      type: 'radio', name: 'direction', value, checked: record?.direction === value,
-      onclick: () => amount.focus(),
-    }),
+    h('input', { type: 'radio', name: 'direction', value, checked: record?.direction === value }),
     h('span', null, text));
 
   const amount = h('input', {
