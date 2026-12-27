@@ -1,7 +1,7 @@
 // 가져오기 · 내보내기 · 빈 양식
 
 import { HEADERS, toRows, fromRows, readWorkbook, writeWorkbook } from '../excel.js';
-import { h, localDay, topBar } from '../dom.js';
+import { h, localDay, showDay, topBar } from '../dom.js';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -34,7 +34,7 @@ export function dataScreen({ ledger }) {
   const showLastExported = () => {
     const time = ledger.state.meta.lastExportedAt;
     lastExported.textContent = time
-      ? `마지막으로 내보낸 날: ${localDay(new Date(time))}`
+      ? `마지막으로 내보낸 날: ${showDay(localDay(new Date(time)))}`
       : '아직 내보낸 적이 없습니다.';
   };
   showLastExported();

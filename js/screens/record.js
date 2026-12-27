@@ -5,12 +5,19 @@ import { h, categoryLabel, localDay, topBar, choiceField } from '../dom.js';
 
 const FIRST_EVENTS = ['결혼', '장례'];
 
-// 사람 고르기: 이름을 치면 있는 사람이 뜨고, 없으면 분류를 적어 새로 만든다.
-function personPicker(ledger) {
+// 첫 화면에서 검색한 이름을 넘겨받는 자리. 주소에 이름을 싣지 않으려고 여기 둔다.
+export const draft = { name: '' };
+
+// 사람 고르기: 이름을 치면 있는 사람이 뜬다. 분류 칸은 '새 사람으로 더하기'를 누르거나
+// 찾은 사람이 없을 때만 나온다.
+function personPicker(ledger, firstName) {
   let picked = null;
+  let adding = false;
   const { people } = ledger.state;
 
-  const name = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'done' });
+  const name = h('input', {
+    type: 'text', value: firstName, autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'done',
+  });
   const matches = h('ul', { class: 'card rows matches' });
   const warning = h('p', { class: 'warning', role: 'status' });
   const newPerson = () => ({
@@ -56,24 +63,42 @@ function personPicker(ledger) {
     const found = query
       ? people.filter((person) => person.name.toLowerCase().includes(query)).sort(comparePeople).slice(0, 6)
       : [];
-    matches.replaceChildren(...found.map((person) => h('li', null,
-      h('button', { type: 'button', onclick: () => pick(person) },
-        h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person))))));
-    matches.hidden = found.length === 0;
-    fresh.hidden = !query;
+    const listing = found.length > 0 && !adding;
+    matches.replaceChildren(...(listing ? [
+      ...found.map((person) => h('li', null,
+        h('button', { type: 'button', onclick: () => pick(person) },
+          h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person))))),
+      h('li', null, h('button', {
+        type: 'button', class: 'add',
+        onclick: () => {
+          adding = true;
+          update();
+        },
+      }, '+ 새 사람으로 더하기')),
+    ] : []));
+    matches.hidden = !listing;
+    fresh.hidden = !query || listing;
     check();
   };
-  name.addEventListener('input', update);
+  name.addEventListener('input', () => {
+    adding = false;
+    update();
+  });
   update();
 
   return {
     node: h('div', { class: 'card' }, chosen, search),
-    value: () => (picked ? { personId: picked.id } : { person: newPerson() }),
+    value: () => {
+      if (picked) return { personId: picked.id };
+      if (!matches.hidden) throw new Error('목록에서 사람을 고르거나 "새 사람으로 더하기"를 눌러 주세요.');
+      return { person: newPerson() };
+    },
   };
 }
 
 export function recordScreen({ ledger, nav, record, person }) {
-  const picker = person ? null : personPicker(ledger);
+  const picker = person ? null : personPicker(ledger, draft.name);
+  draft.name = '';
   const { records } = ledger.state;
 
   const event = choiceField({
@@ -156,6 +181,9 @@ export function recordScreen({ ledger, nav, record, person }) {
     error,
     save,
     record && h('button', { type: 'button', class: 'button danger', onclick: remove }, '이 기록 지우기'));
+
+  // 사람을 고르거나 새로 더하기를 누르면, 앞서 뜬 안내는 지운다.
+  picker?.node.addEventListener('click', () => { error.textContent = ''; });
 
   return [
     topBar(h('button', { type: 'button', class: 'plain', onclick: () => nav.back() }, '‹ 취소')),

@@ -8,9 +8,9 @@ import { fromRows, HEADERS } from '../js/excel.js';
 const hana = { name: '김하나', category: '회사', subcategory: 'A사' };
 const gift = { event: '결혼', direction: 'received', amount: 100000, date: '', memo: '' };
 
-const makeLedger = (store = createMemoryStore()) => {
+const makeLedger = (store = createMemoryStore(), now) => {
   let n = 0;
-  return createLedger(store, { newId: () => `id${n++}` });
+  return createLedger(store, { newId: () => `id${n++}`, ...(now && { now }) });
 };
 
 test('새 사람과 기록을 함께 저장하고, 다시 열어도 남는다', async () => {
@@ -95,4 +95,19 @@ test('가져오기: 덧붙이기와 모두 지우고 가져오기', async () => 
   assert.equal(ledger.state.people.length, 2);
   assert.equal(ledger.state.records.length, 2);
   assert.equal(ledger.state.meta.lastExportedAt, '2026-12-27T00:00:00.000Z');
+});
+
+test('더한 때는 새로 넣을 때와 덧붙일 때만 남고, 고쳐도 그대로다', async () => {
+  let time = '2026-12-27T00:00:00.000Z';
+  const ledger = makeLedger(createMemoryStore(), () => time);
+  const { personId, recordId } = await ledger.saveRecord({ person: hana, ...gift });
+  time = '2026-12-28T00:00:00.000Z';
+  await ledger.saveRecord({ id: recordId, personId, ...gift, amount: 50000 });
+  assert.equal(ledger.getRecord(recordId).createdAt, '2026-12-27T00:00:00.000Z');
+
+  const parsed = fromRows([HEADERS, ['이두리', '친구', '', '결혼', 30000]]);
+  await ledger.importData(parsed, 'append');
+  assert.equal(ledger.state.records.filter((r) => r.createdAt === time).length, 1);
+  await ledger.importData(parsed, 'replace');
+  assert.equal(ledger.state.records.filter((r) => r.createdAt).length, 0);
 });

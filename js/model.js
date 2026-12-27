@@ -103,6 +103,11 @@ export function summarize(people, records, filter = {}) {
   return result;
 }
 
+// 마지막으로 내보낸 뒤에 더한 기록 수. 내보낸 적이 없으면 전부다. 고친 것은 세지 않는다.
+export const unsavedCount = (records, lastExportedAt) => (lastExportedAt
+  ? records.filter((record) => record.createdAt > lastExportedAt).length
+  : records.length);
+
 // 이미 쓴 값 (고르기 목록용)
 export const usedValues = (items, field) =>
   [...new Set(items.map((item) => item[field]).filter(Boolean))].sort(compareKorean);

@@ -1,7 +1,8 @@
 // 이름과 금액은 모두 지어낸 것이다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAmount, parseDate, personKey, summarize, totals, usedValues } from '../js/model.js';
+import { parseAmount, parseDate, personKey, summarize, totals, unsavedCount, usedValues } from '../js/model.js';
+import { shortWon, showDay } from '../js/dom.js';
 
 test('금액: ₩, 쉼표, 공백을 떼고 읽는다', () => {
   assert.equal(parseAmount(100000), 100000);
@@ -94,7 +95,7 @@ test('행사로 거르면 합계도 그 행사 기록만', () => {
   assert.equal(result.given, 100000);
 });
 
-test('준 사람 / 안 준 사람', () => {
+test('준 사람 / 아직 안 준 사람', () => {
   assert.deepEqual(names(summarize(people, records, { status: 'given' })), ['김하나', '박세찬', '이두리']);
   // 안 준 사람은 받은 것이 있어야 한다. 기록 없는 사람은 빠진다.
   assert.deepEqual(names(summarize(people, records, { status: 'notGiven' })), []);
@@ -121,4 +122,28 @@ test('행사별 합계: 걸러진 결과 기준', () => {
 test('이미 쓴 값', () => {
   assert.deepEqual(usedValues(people, 'category'), ['가족', '친구', '회사']);
   assert.deepEqual(usedValues(people, 'subcategory'), ['대학교', '중학교', 'A사']);
+});
+
+test('백업 뒤 새 기록: 내보낸 적이 없으면 전부, 있으면 그 뒤에 더한 것만', () => {
+  const list = [
+    { createdAt: '2026-12-27T01:00:00.000Z' },
+    { createdAt: '2026-12-28T01:00:00.000Z' },
+    {}, // 예전에 넣어 더한 때가 없는 기록
+  ];
+  assert.equal(unsavedCount(list, undefined), 3);
+  assert.equal(unsavedCount(list, '2026-12-27T12:00:00.000Z'), 1);
+  assert.equal(unsavedCount(list, '2026-12-29T00:00:00.000Z'), 0);
+});
+
+test('한 줄 합계: 만 단위로 줄이되 반올림하지 않는다', () => {
+  assert.equal(shortWon(21040000), '2,104만');
+  assert.equal(shortWon(235000), '23.5만');
+  assert.equal(shortWon(0), '0원');
+  assert.equal(shortWon(5000), '5,000원');
+  assert.equal(shortWon(105500), '105,500원');
+});
+
+test('화면의 날짜 꼴', () => {
+  assert.equal(showDay('2024-05-08'), '2024. 5. 8.');
+  assert.equal(showDay(''), '');
 });

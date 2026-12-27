@@ -38,7 +38,10 @@ const recordFields = (input) => {
   return record;
 };
 
-export function createLedger(store, { newId = () => crypto.randomUUID() } = {}) {
+export function createLedger(store, {
+  newId = () => crypto.randomUUID(),
+  now = () => new Date().toISOString(),
+} = {}) {
   let state = { people: [], records: [], meta: {} };
 
   const load = async () => {
@@ -72,7 +75,9 @@ export function createLedger(store, { newId = () => crypto.randomUUID() } = {}) 
         if (personId) throw new Error('없는 사람입니다.');
         target = { id: newId(), ...personFields(person) };
       }
-      const record = { id: id ?? newId(), personId: target.id, ...fields };
+      // createdAt 은 백업 알림용. 고칠 때는 처음 값을 그대로 둔다.
+      const createdAt = id ? state.records.find((r) => r.id === id)?.createdAt : now();
+      const record = { id: id ?? newId(), personId: target.id, ...fields, ...(createdAt && { createdAt }) };
       await commit({ putPeople: isNew ? [target] : [], putRecords: [record] });
       return { personId: target.id, recordId: record.id };
     },
@@ -112,8 +117,10 @@ export function createLedger(store, { newId = () => crypto.randomUUID() } = {}) 
           putPeople.push({ id: ids.get(key), ...person });
         }
       }
+      // 덧붙인 기록은 새 기록으로 센다. 전부 갈아 끼우면 그 파일이 곧 백업이라 세지 않는다.
+      const added = replace ? {} : { createdAt: now() };
       const putRecords = parsed.records.map(({ personKey: key, ...record }) =>
-        ({ id: newId(), personId: ids.get(key), ...record }));
+        ({ id: newId(), personId: ids.get(key), ...record, ...added }));
       await commit({ clear: replace, putPeople, putRecords });
     },
 

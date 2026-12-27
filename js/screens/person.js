@@ -1,7 +1,7 @@
 // 사람 화면: 그 사람과 주고받은 기록과 합계
 
 import { RECEIVED, compareRecords, totals } from '../model.js';
-import { h, won, categoryLabel, topBar, totalsCard } from '../dom.js';
+import { h, won, showDay, categoryLabel, topBar, totalsCard } from '../dom.js';
 
 export function personScreen({ ledger, person }) {
   const records = ledger.recordsOf(person.id).sort(compareRecords);
@@ -17,7 +17,7 @@ export function personScreen({ ledger, person }) {
         return h('li', null, h('a', { href: `#/record/${record.id}` },
           h('div', { class: 'grow' },
             h('strong', null, record.event),
-            h('span', { class: 'sub' }, [record.date, record.memo].filter(Boolean).join(' · '))),
+            h('span', { class: 'sub' }, [showDay(record.date), record.memo].filter(Boolean).join(' · '))),
           h('div', { class: 'amounts' },
             h('span', { class: received ? 'received' : 'given' },
               `${won(record.amount)} ${received ? '수입' : '지출'}`))));

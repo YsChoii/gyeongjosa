@@ -15,6 +15,16 @@ export function h(tag, props, ...children) {
 
 export const won = (amount) => `${amount.toLocaleString('ko-KR')}원`;
 
+// 한 줄 합계용. 천 원 단위로 떨어지면 '만'으로 줄이고, 아니면 그대로 적는다(반올림하지 않는다).
+export const shortWon = (amount) => (amount >= 10000 && amount % 1000 === 0
+  ? `${(amount / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}만`
+  : won(amount));
+
+// 'YYYY-MM-DD' -> '2024. 5. 18.'
+export const showDay = (day) => (day
+  ? `${day.split('-').map(Number).join('. ')}.`
+  : '');
+
 export const categoryLabel = (person) =>
   [person.category, person.subcategory].filter(Boolean).join(' · ');
 

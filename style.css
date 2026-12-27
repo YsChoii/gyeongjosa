@@ -9,7 +9,8 @@
   --accent: #8b2e2e;
   --button: #8b2e2e;
   --received: #1f5fa8;
-  --given: #a0462a;
+  --given: #1c1c1e;
+  --warn: #a0462a;
   --error: #c4261d;
 }
 
@@ -24,7 +25,8 @@
     --accent: #e5837d;
     --button: #9d3a37;
     --received: #7ab4f5;
-    --given: #f0a078;
+    --given: #f2f2f7;
+    --warn: #f0a078;
     --error: #ff6961;
   }
 }
@@ -59,7 +61,7 @@ a { color: var(--accent); }
 .received { color: var(--received); }
 .given { color: var(--given); }
 .error { color: var(--error); }
-.warning { color: var(--given); font-weight: 600; }
+.warning { color: var(--warn); font-weight: 600; }
 .error:empty, .warning:empty, [role="status"]:empty { display: none; }
 .empty, .footnote { color: var(--sub); text-align: center; }
 .footnote { font-size: 0.85rem; margin-top: 1rem; }
@@ -97,8 +99,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 input[type="file"] { width: 100%; min-height: 44px; }
 
 .search { margin-top: 0.5rem; background: var(--card) !important; }
-.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr); gap: 0.5rem; margin-top: 0.5rem; }
 .filters select { background: var(--card); padding: 0.25rem 0.5rem; font-size: 0.95rem; }
+.filters select.on { background: var(--button); border-color: var(--button); color: #fff; font-weight: 600; }
 
 .field { display: block; margin-bottom: 0.75rem; }
 .field > span, .field label > span { display: block; color: var(--sub); font-size: 0.9rem; margin-bottom: 0.25rem; }
@@ -163,6 +166,27 @@ summary { min-height: 36px; color: var(--accent); cursor: pointer; }
 .bottom .button { max-width: 32rem; margin: 0 auto; }
 
 /* 목록 */
+.summary { margin: 0.625rem 0 0; text-align: center; font-variant-numeric: tabular-nums; }
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 0.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  color: var(--warn);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.columns { display: flex; gap: 0.75rem; padding: 0 1rem; margin-top: 0.375rem; color: var(--sub); font-size: 0.85rem; }
+.columns + ul.rows { margin-top: 0.25rem; }
+.amount { flex: none; width: 6rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.people .amount { font-size: 0.95rem; }
+.columns .amount { font-size: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rows button.add { color: var(--accent); font-weight: 600; }
 .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; }
 .totals span { display: block; }
 .totals strong { font-size: 1.25rem; }
@@ -177,7 +201,7 @@ ul.rows { list-style: none; padding: 0 1rem; }
   color: inherit;
   text-decoration: none;
 }
-.rows a { padding: 0.625rem 0; min-height: 56px; }
+.rows a { position: relative; padding: 0.625rem 0; min-height: 56px; }
 .rows button { width: 100%; min-height: 48px; padding: 0; border: 0; background: none; text-align: left; }
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .grow strong, .grow .sub { display: block; }
