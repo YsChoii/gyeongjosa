@@ -1,0 +1,112 @@
+// 이름과 금액은 모두 지어낸 것이다.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseAmount, parseDate, personKey, summarize, totals, usedValues } from '../js/model.js';
+
+test('금액: ₩, 쉼표, 공백을 떼고 읽는다', () => {
+  assert.equal(parseAmount(100000), 100000);
+  assert.equal(parseAmount('₩ 100,000'), 100000);
+  assert.equal(parseAmount('￦50,000 '), 50000);
+});
+
+test('금액: 비었거나 0 이면 없는 것', () => {
+  assert.equal(parseAmount(''), null);
+  assert.equal(parseAmount(undefined), null);
+  assert.equal(parseAmount(0), null);
+});
+
+test('금액: 읽지 못하면 던진다', () => {
+  for (const bad of ['십만', '100,000원', -1000, 1000.5, '1e5']) {
+    assert.throws(() => parseAmount(bad), /금액/, String(bad));
+  }
+});
+
+test('날짜: 글자 꼴', () => {
+  assert.equal(parseDate('2025-03-02'), '2025-03-02');
+  assert.equal(parseDate('2025.3.2'), '2025-03-02');
+  assert.equal(parseDate('2025. 3. 2.'), '2025-03-02');
+  assert.equal(parseDate(''), '');
+});
+
+test('날짜: 엑셀 날짜 값', () => {
+  assert.equal(parseDate(45718), '2025-03-02');
+  assert.equal(parseDate(45718.75), '2025-03-02');
+  assert.equal(parseDate(45718 - 1462, { date1904: true }), '2025-03-02');
+});
+
+test('날짜: 없는 날짜와 연도만 적은 숫자는 던진다', () => {
+  for (const bad of ['2025-02-30', '3월 2일', 2025]) {
+    assert.throws(() => parseDate(bad), /날짜/, String(bad));
+  }
+});
+
+test('같은 사람: 이름·대분류·소분류가 모두 같아야 한다', () => {
+  const a = { name: '김하나', category: '회사', subcategory: 'A사' };
+  assert.equal(personKey(a), personKey({ ...a, name: ' 김하나 ' }));
+  assert.notEqual(personKey(a), personKey({ ...a, subcategory: 'B사' }));
+});
+
+const people = [
+  { id: 'p1', name: '이두리', category: '친구', subcategory: '대학교' },
+  { id: 'p2', name: '김하나', category: '회사', subcategory: 'A사' },
+  { id: 'p3', name: '박세찬', category: '친구', subcategory: '중학교' },
+  { id: 'p4', name: '최네모', category: '가족', subcategory: '' },
+];
+const record = (personId, event, direction, amount) =>
+  ({ personId, event, direction, amount, date: '', memo: '' });
+const records = [
+  record('p1', '결혼', 'received', 50000),
+  record('p2', '결혼', 'received', 100000),
+  record('p2', '결혼', 'given', 100000),
+  record('p3', '장례', 'given', 50000),
+  record('p1', '장례', 'given', 30000),
+];
+const names = (result) => result.rows.map((row) => row.person.name);
+
+test('합계', () => {
+  assert.deepEqual(totals(records), { received: 150000, given: 180000 });
+});
+
+test('목록: 가나다순, 기록 없는 사람도 나온다', () => {
+  const result = summarize(people, records);
+  assert.deepEqual(names(result), ['김하나', '박세찬', '이두리', '최네모']);
+  assert.equal(result.received, 150000);
+  assert.equal(result.given, 180000);
+});
+
+test('검색: 이름 일부', () => {
+  assert.deepEqual(names(summarize(people, records, { query: '두' })), ['이두리']);
+  assert.deepEqual(names(summarize(people, records, { query: 'ㄷ' })), []);
+});
+
+test('분류로 거르기', () => {
+  assert.deepEqual(names(summarize(people, records, { category: '친구' })), ['박세찬', '이두리']);
+  assert.deepEqual(
+    names(summarize(people, records, { category: '친구', subcategory: '대학교' })),
+    ['이두리'],
+  );
+});
+
+test('행사로 거르면 합계도 그 행사 기록만', () => {
+  const result = summarize(people, records, { event: '결혼' });
+  assert.deepEqual(names(result), ['김하나', '이두리']);
+  assert.equal(result.received, 150000);
+  assert.equal(result.given, 100000);
+});
+
+test('준 사람 / 안 준 사람', () => {
+  assert.deepEqual(names(summarize(people, records, { status: 'given' })), ['김하나', '박세찬', '이두리']);
+  // 안 준 사람은 받은 것이 있어야 한다. 기록 없는 사람은 빠진다.
+  assert.deepEqual(names(summarize(people, records, { status: 'notGiven' })), []);
+});
+
+test('행사를 고른 상태의 안 준 사람은 그 행사 기록만으로 가린다', () => {
+  const result = summarize(people, records, { event: '결혼', status: 'notGiven' });
+  assert.deepEqual(names(result), ['이두리']); // 장례 때 준 것은 보지 않는다
+  assert.equal(result.received, 50000);
+});
+
+test('이미 쓴 값', () => {
+  assert.deepEqual(usedValues(people, 'category'), ['가족', '친구', '회사']);
+  assert.deepEqual(usedValues(people, 'subcategory'), ['대학교', '중학교', 'A사']);
+});
