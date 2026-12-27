@@ -1,0 +1,6 @@
+# 실제 자료가 든 파일은 절대 올리지 않는다
+*.xlsx
+*.csv
+
+.DS_Store
+.claude/

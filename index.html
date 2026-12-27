@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>경조사 장부</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="경조사">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>경조사 장부 <small>시험판</small></h1>
+    <dl>
+      <dt>여는 방식</dt><dd id="mode">확인 중</dd>
+      <dt>오프라인 준비</dt><dd id="offline">확인 중</dd>
+    </dl>
+
+    <section>
+      <h2>가. 저장</h2>
+      <button id="save" type="button">지금 저장하기</button>
+      <dl>
+        <dt>처음 저장</dt><dd id="first-saved">확인 중</dd>
+        <dt>마지막 저장</dt><dd id="last-saved">확인 중</dd>
+        <dt>지난번에 연 때</dt><dd id="last-opened">확인 중</dd>
+      </dl>
+      <p id="save-result" class="result" role="status"></p>
+    </section>
+
+    <section>
+      <h2>나. 엑셀 만들기</h2>
+      <p>지어낸 세 줄이 든 파일을 만든다.</p>
+      <div class="buttons">
+        <button id="download" type="button">내려받기</button>
+        <button id="share" type="button">공유</button>
+      </div>
+      <p id="export-result" class="result" role="status"></p>
+    </section>
+
+    <section>
+      <h2>다. 엑셀 읽기</h2>
+      <p>파일은 이 화면에서만 읽고 저장하지 않는다.</p>
+      <input id="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <p id="read-result" class="result" role="status"></p>
+    </section>
+
+    <section>
+      <h2>라. 저장소 지우지 않기 요청</h2>
+      <p id="persist" class="result">확인 중</p>
+    </section>
+  </main>
+  <script src="vendor/xlsx.mini.min.js"></script>
+  <script src="check.js"></script>
+</body>
+</html>
