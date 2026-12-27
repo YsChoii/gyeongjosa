@@ -29,8 +29,8 @@ export const topBar = (left, right) =>
 
 export const totalsCard = ({ received, given }, note) =>
   h('div', { class: 'card totals' },
-    h('div', null, h('span', { class: 'sub' }, '받은 합계'), h('strong', null, won(received))),
-    h('div', null, h('span', { class: 'sub' }, '준 합계'), h('strong', null, won(given))),
+    h('div', null, h('span', { class: 'sub' }, '수입 합계'), h('strong', null, won(received))),
+    h('div', null, h('span', { class: 'sub' }, '지출 합계'), h('strong', null, won(given))),
     note && h('p', { class: 'sub note' }, note));
 
 // 글자 칸 + 이미 쓴 값 단추. 눌러서 고르거나 새로 적는다.

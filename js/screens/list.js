@@ -3,7 +3,7 @@
 import { summarize, usedValues } from '../model.js';
 import { h, won, categoryLabel, topBar, totalsCard } from '../dom.js';
 
-// 행사별 받은 합계·준 합계. 걸러진 결과 기준이고, 펼친 상태는 남는다.
+// 행사별 수입·지출 합계. 걸러진 결과 기준이고, 펼친 상태는 남는다.
 let showEvents = false;
 const eventTable = (byEvent) => h('details', {
   class: 'card by-event',
@@ -12,7 +12,7 @@ const eventTable = (byEvent) => h('details', {
 },
 h('summary', null, '행사별 합계'),
 h('table', null,
-  h('thead', null, h('tr', null, h('th', null, '행사'), h('th', null, '받음'), h('th', null, '줌'))),
+  h('thead', null, h('tr', null, h('th', null, '행사'), h('th', null, '수입'), h('th', null, '지출'))),
   h('tbody', null, byEvent.map(({ event, received, given }) => h('tr', null,
     h('th', { scope: 'row' }, event),
     h('td', { class: received ? 'received' : 'sub' }, won(received)),
@@ -73,8 +73,8 @@ export function listScreen({ ledger }) {
               h('strong', null, person.name),
               h('span', { class: 'sub' }, categoryLabel(person))),
             h('div', { class: 'amounts' },
-              h('span', { class: received ? 'received' : 'sub' }, `받음 ${won(received)}`),
-              h('span', { class: given ? 'given' : 'sub' }, `줌 ${won(given)}`)))))),
+              h('span', { class: received ? 'received' : 'sub' }, `수입 ${won(received)}`),
+              h('span', { class: given ? 'given' : 'sub' }, `지출 ${won(given)}`)))))),
     );
   };
 
@@ -101,8 +101,8 @@ export function listScreen({ ledger }) {
           filter.event = value;
           update();
         }),
-      select('준 사람·안 준 사람',
-        [['', '준·안 준'], ['given', '준 사람'], ['notGiven', '안 준 사람']], filter.status,
+      select('수입·지출',
+        [['', '전체'], ['given', '지출 있음'], ['notGiven', '수입만']], filter.status,
         (value) => {
           filter.status = value;
           update();

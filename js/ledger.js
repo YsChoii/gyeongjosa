@@ -30,7 +30,7 @@ const recordFields = (input) => {
   };
   if (!record.event) throw new Error('행사를 적어 주세요.');
   if (record.direction !== RECEIVED && record.direction !== GIVEN) {
-    throw new Error('받음인지 줌인지 골라 주세요.');
+    throw new Error('수입인지 지출인지 골라 주세요.');
   }
   if (!Number.isSafeInteger(record.amount) || record.amount <= 0) {
     throw new Error('금액을 적어 주세요.');
