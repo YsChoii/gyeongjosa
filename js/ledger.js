@@ -23,6 +23,7 @@ const personFields = (input) => {
 const recordFields = (input) => {
   const record = {
     event: clean(input.event),
+    whose: clean(input.whose), // 그 행사가 누구의 일인지. 비워도 된다
     direction: input.direction,
     amount: input.amount,
     date: parseDate(input.date ?? ''),
@@ -38,9 +39,10 @@ const recordFields = (input) => {
   return record;
 };
 
-// 사람·행사·받은 돈/낸 돈·금액·날짜·메모가 모두 같으면 같은 기록이다.
-const recordKey = (who, { event, direction, amount, date, memo }) =>
-  JSON.stringify([who, event, direction, amount, date, memo]);
+// 사람·행사·누구·받은 돈/낸 돈·금액·날짜·메모가 모두 같으면 같은 기록이다.
+// '누구'가 생기기 전에 저장한 기록에는 그 칸이 없어 빈 값으로 본다.
+const recordKey = (person, { event, whose = '', direction, amount, date, memo }) =>
+  JSON.stringify([person, event, whose, direction, amount, date, memo]);
 
 export function createLedger(store, {
   newId = () => crypto.randomUUID(),

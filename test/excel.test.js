@@ -12,13 +12,13 @@ const { XLSX } = globalThis;
 
 const sample = [
   HEADERS,
-  ['김하나', '회사', 'A사', '결혼', 100000, 100000, '', ''],
-  ['이두리', '친구', '대학교', '결혼', 50000, '', '', ''],
-  ['박세찬', '친구', '중학교', '장례', '', 50000, '2025-03-02', ''],
+  ['김하나', '회사', 'A사', '결혼', '', 100000, 100000, '', ''],
+  ['이두리', '친구', '대학교', '결혼', '', 50000, '', '', ''],
+  ['박세찬', '친구', '중학교', '장례', '조부모', '', 50000, '2025-03-02', ''],
 ];
 
 test('한 줄에 두 금액이 있으면 두 건, 날짜와 메모는 똑같이', () => {
-  const parsed = fromRows([HEADERS, ['김하나', '회사', 'A사', '결혼', 100000, 70000, 45718, '메모']]);
+  const parsed = fromRows([HEADERS, ['김하나', '회사', 'A사', '결혼', '', 100000, 70000, 45718, '메모']]);
   assert.equal(parsed.people.length, 1);
   assert.deepEqual(parsed.records.map((r) => [r.direction, r.amount, r.date, r.memo]), [
     ['received', 100000, '2025-03-02', '메모'],
@@ -29,8 +29,8 @@ test('한 줄에 두 금액이 있으면 두 건, 날짜와 메모는 똑같이'
 test('빈 줄은 건너뛰고, 금액이 없는 줄은 사람만 만든다', () => {
   const parsed = fromRows([
     HEADERS,
-    ['', '', '', '', '', '', '', ''],
-    ['최네모', '가족', '', '', '', '', '', ''],
+    ['', '', '', '', '', '', '', '', ''],
+    ['최네모', '가족', '', '', '', '', '', '', ''],
     [],
   ]);
   assert.deepEqual(parsed.people, [{ name: '최네모', category: '가족', subcategory: '' }]);
@@ -41,12 +41,12 @@ test('빈 줄은 건너뛰고, 금액이 없는 줄은 사람만 만든다', () 
 test('읽지 못한 줄은 줄 번호와 까닭을 남기고 통째로 뺀다', () => {
   const parsed = fromRows([
     HEADERS,
-    ['', '친구', '', '결혼', 50000],
-    ['정다섯', '', '', '결혼', 50000],
-    ['정다섯', '친구', '', '', 50000],
-    ['정다섯', '친구', '', '결혼', '오만'],
-    ['정다섯', '친구', '', '결혼', 50000, '', '작년'],
-    ['한여섯', '친구', '', '결혼', 50000],
+    ['', '친구', '', '결혼', '', 50000],
+    ['정다섯', '', '', '결혼', '', 50000],
+    ['정다섯', '친구', '', '', '', 50000],
+    ['정다섯', '친구', '', '결혼', '', '오만'],
+    ['정다섯', '친구', '', '결혼', '', 50000, '', '작년'],
+    ['한여섯', '친구', '', '결혼', '', 50000],
   ]);
   assert.deepEqual(parsed.errors.map((e) => e.line), [2, 3, 4, 5, 6]);
   assert.match(parsed.errors[3].reason, /금액.*오만/);
@@ -80,7 +80,7 @@ test('지금까지 쓴 열 이름을 모두 읽는다', () => {
 });
 
 test('내보내는 열 이름은 받은 금액·낸 금액', () => {
-  assert.deepEqual(HEADERS.slice(4, 6), ['받은 금액', '낸 금액']);
+  assert.deepEqual(HEADERS.slice(4, 7), ['누구', '받은 금액', '낸 금액']);
 });
 
 test('날짜 열은 괄호 설명이 있어도 없어도 읽는다', () => {
@@ -104,8 +104,8 @@ test('내보낸 파일을 그대로 다시 가져오면 같은 자료가 된다'
   const first = createLedger(createMemoryStore(), { newId: () => `a${n++}` });
   await first.importData(fromRows([
     ...sample,
-    ['최네모', '가족', '', '', '', '', '', ''],
-    ['한여섯', '친구', '', '돌잔치', '', 100000, '2024.1.5', '=1+1'],
+    ['최네모', '가족', '', '', '', '', '', '', ''],
+    ['한여섯', '친구', '', '돌잔치', '자녀', '', 100000, '2024.1.5', '=1+1'],
   ]), 'replace');
   const rows = toRows(first.state.people, first.state.records);
 
@@ -125,12 +125,12 @@ test('내보낼 때는 기록 한 건이 한 줄이고 금액은 한쪽만', () 
     [{ id: 'p', name: '김하나', category: '회사', subcategory: '' }],
     [
       { personId: 'p', event: '결혼', direction: 'received', amount: 1000, date: '', memo: '' },
-      { personId: 'p', event: '장례', direction: 'given', amount: 2000, date: '2025-03-02', memo: '' },
+      { personId: 'p', event: '장례', whose: '부모', direction: 'given', amount: 2000, date: '2025-03-02', memo: '' },
     ],
   );
   assert.deepEqual(rows.slice(1), [
-    ['김하나', '회사', '', '장례', '', 2000, '2025-03-02', ''],
-    ['김하나', '회사', '', '결혼', 1000, '', '', ''],
+    ['김하나', '회사', '', '장례', '부모', '', 2000, '2025-03-02', ''],
+    ['김하나', '회사', '', '결혼', '', 1000, '', '', ''],
   ]);
 });
 
@@ -156,4 +156,13 @@ test('백업한 파일을 그대로 합치면 하나도 늘지 않는다 (여러
   assert.equal(parsed.records.length, 3);
   assert.equal(ledger.countMissing(parsed.records), 0);
   assert.deepEqual(await ledger.importData(parsed, 'merge'), { people: 0, records: 0 });
+});
+
+test('누구 열이 없는 예전 파일도 읽고, 있으면 함께 읽는다', () => {
+  const old = fromRows([['이름', '대분류', '행사', '받은 금액', '낸 금액'], ['한여섯', '친구', '장례', 30000, '']]);
+  assert.equal(old.errors.length, 0);
+  assert.equal(old.records[0].whose, '');
+  const now = fromRows([['이름', '대분류', '행사', '누구', '받은 금액', '낸 금액'],
+    ['한여섯', '친구', '장례', ' 부모 ', 30000, '']]);
+  assert.equal(now.records[0].whose, '부모');
 });

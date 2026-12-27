@@ -111,6 +111,9 @@ form.typing { padding-bottom: 20rem; }
 .field.date label { flex: 1; min-width: 0; }
 .field > span, .field label > span { display: block; color: var(--sub); font-size: 0.9rem; margin-bottom: 0.25rem; }
 
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.5rem; }
+/* manipulation: 빠르게 두 번 눌러도 확대되지 않게 */
+.quick .chip { min-height: 44px; touch-action: manipulation; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .chips:empty { display: none; }
 .chip {

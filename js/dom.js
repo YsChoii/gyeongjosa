@@ -57,7 +57,8 @@ export const totalsCard = ({ received, given }, note) =>
     note && h('p', { class: 'sub note' }, note));
 
 // 글자 칸 + 이미 쓴 값 단추. 눌러서 고르거나 새로 적는다.
-export function choiceField({ label, value = '', options, onChange, optional = false }) {
+// clearable 이면 고른 단추를 다시 눌러 비운다.
+export function choiceField({ label, value = '', options, onChange, optional = false, clearable = false }) {
   const input = h('input', {
     type: 'text', value, autocomplete: 'off', enterkeyhint: 'done',
     placeholder: optional ? '선택' : '',
@@ -68,7 +69,7 @@ export function choiceField({ label, value = '', options, onChange, optional = f
       type: 'button',
       class: option === input.value.trim() ? 'chip on' : 'chip',
       onclick: () => {
-        input.value = option;
+        input.value = clearable && input.value.trim() === option ? '' : option;
         refresh();
         onChange?.();
       },

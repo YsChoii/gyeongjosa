@@ -82,8 +82,8 @@ test('가져오기: 그대로 더하기와 복원', async () => {
   await ledger.saveRecord({ person: hana, ...gift });
   const parsed = fromRows([
     HEADERS,
-    ['김하나', '회사', 'A사', '장례', '', 50000],
-    ['이두리', '친구', '', '결혼', 30000],
+    ['김하나', '회사', 'A사', '장례', '', '', 50000],
+    ['이두리', '친구', '', '결혼', '', 30000],
   ]);
   assert.equal(ledger.countExisting(parsed.people), 1);
 
@@ -106,7 +106,7 @@ test('더한 때는 새로 넣을 때와 덧붙일 때만 남고, 고쳐도 그�
   await ledger.saveRecord({ id: recordId, personId, ...gift, amount: 50000 });
   assert.equal(ledger.getRecord(recordId).createdAt, '2026-12-27T00:00:00.000Z');
 
-  const parsed = fromRows([HEADERS, ['이두리', '친구', '', '결혼', 30000]]);
+  const parsed = fromRows([HEADERS, ['이두리', '친구', '', '결혼', '', 30000]]);
   await ledger.importData(parsed, 'append');
   assert.equal(ledger.state.records.filter((r) => r.createdAt === time).length, 1);
   await ledger.importData(parsed, 'replace');
@@ -158,4 +158,25 @@ test('합치기: 메모·날짜·금액·방향·분류가 다르면 다른 기�
     row(hana, { amount: 50000 }), row(hana, { direction: 'given' }), row(other),
   ];
   assert.equal(ledger.countMissing(records), records.length);
+});
+
+test('누구: 저장하고, 다르면 다른 기록이며, 칸이 없던 기록은 빈 값과 같다', async () => {
+  let n = 0;
+  const store = createMemoryStore();
+  // '누구'가 생기기 전에 저장한 모양: whose 칸이 아예 없다
+  await store.write({
+    putPeople: [{ id: 'p', name: '김하나', category: '회사', subcategory: '' }],
+    putRecords: [{ id: 'r', personId: 'p', event: '장례', direction: 'received', amount: 30000, date: '', memo: '' }],
+  });
+  const ledger = createLedger(store, { newId: () => `n${n++}` });
+  await ledger.load();
+  const who = personKey(ledger.state.people[0]);
+  const funeral = { personKey: who, event: '장례', direction: 'received', amount: 30000, date: '', memo: '' };
+
+  assert.equal(ledger.countMissing([{ ...funeral, whose: '' }]), 0);
+  assert.equal(ledger.countMissing([{ ...funeral, whose: '조부모' }]), 1);
+
+  await ledger.saveRecord({ personId: 'p', event: '장례', whose: ' 부모 ', direction: 'received', amount: 30000 });
+  assert.deepEqual(ledger.state.records.map((r) => r.whose ?? '').sort(), ['', '부모']);
+  assert.equal(ledger.countMissing([{ ...funeral, whose: '' }, { ...funeral, whose: '부모' }]), 0);
 });

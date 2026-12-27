@@ -5,7 +5,7 @@ import {
   groupByPerson, parseAmount, parseDate,
 } from './model.js';
 
-export const HEADERS = ['이름', '대분류', '소분류', '행사', '받은 금액', '낸 금액', '날짜(2025-03-02)', '메모'];
+export const HEADERS = ['이름', '대분류', '소분류', '행사', '누구', '받은 금액', '낸 금액', '날짜(2025-03-02)', '메모'];
 const REQUIRED = ['이름', '대분류', '행사', '받은 금액', '낸 금액'];
 // 전에 쓰던 이름의 열도 읽는다.
 const OLD_HEADERS = { '받은 금액': ['수입 금액'], '낸 금액': ['지출 금액', '준 금액'] };
@@ -17,11 +17,12 @@ export function toRows(people, records) {
   for (const person of [...people].sort(comparePeople)) {
     const who = [person.name, person.category, person.subcategory];
     const own = [...(groups.get(person.id) ?? [])].sort(compareRecords);
-    if (own.length === 0) rows.push([...who, '', '', '', '', '']);
+    if (own.length === 0) rows.push([...who, '', '', '', '', '', '']);
     for (const record of own) {
       rows.push([
         ...who,
         record.event,
+        record.whose ?? '',
         record.direction === RECEIVED ? record.amount : '',
         record.direction === GIVEN ? record.amount : '',
         record.date,
@@ -72,10 +73,11 @@ export function fromRows(rows, options = {}) {
       if (amounts.length > 0) {
         const event = clean(cell('행사'));
         if (!event) throw new Error('행사가 비었음');
+        const whose = clean(cell('누구')); // 없는 열이면 빈 값
         const date = parseDate(cell('날짜'), options);
         const memo = clean(cell('메모'));
         for (const [direction, amount] of amounts) {
-          records.push({ personKey: key, event, direction, amount, date, memo });
+          records.push({ personKey: key, event, whose, direction, amount, date, memo });
         }
       }
       people.set(key, person);
@@ -89,7 +91,7 @@ export function fromRows(rows, options = {}) {
 
 export function writeWorkbook(XLSX, rows) {
   const sheet = XLSX.utils.aoa_to_sheet(rows);
-  sheet['!cols'] = [10, 10, 12, 8, 12, 12, 18, 24].map((wch) => ({ wch }));
+  sheet['!cols'] = [10, 10, 12, 8, 8, 12, 12, 18, 24].map((wch) => ({ wch }));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, '장부');
   return XLSX.write(book, { type: 'array', bookType: 'xlsx' });

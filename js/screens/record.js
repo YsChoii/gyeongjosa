@@ -4,6 +4,9 @@ import { RECEIVED, GIVEN, clean, comparePeople, parseAmount, usedValues } from '
 import { h, readWon, categoryLabel, localDay, topBar, choiceField } from '../dom.js';
 
 const FIRST_EVENTS = ['결혼', '장례'];
+const FIRST_WHOSE = ['본인', '부모', '조부모'];
+const QUICK_AMOUNTS = [1, 5, 10]; // 만 원
+const MAX_AMOUNT = 999999999999; // 금액 칸은 12자리까지
 
 // 첫 화면에서 검색한 이름을 넘겨받는 자리. 주소에 이름을 싣지 않으려고 여기 둔다.
 export const draft = { name: '' };
@@ -108,6 +111,15 @@ export function recordScreen({ ledger, nav, record, person }) {
     options: () => [...new Set([...usedValues(records, 'event'), ...FIRST_EVENTS])],
   });
 
+  // 그 행사를 치른 사람 쪽에서 본 값. 받은 돈이면 내 쪽, 낸 돈이면 그 사람 쪽.
+  const whose = choiceField({
+    label: '누구',
+    value: record?.whose,
+    optional: true,
+    clearable: true,
+    options: () => [...new Set([...FIRST_WHOSE, ...usedValues(records, 'whose')])],
+  });
+
   const direction = (value, text) => h('label', null,
     // 고르면 바로 금액을 적을 수 있게. 아이폰은 누른 그 순간에 focus 해야 자판이 뜬다.
     h('input', {
@@ -130,6 +142,19 @@ export function recordScreen({ ledger, nav, record, person }) {
   const showAmount = () => { amountText.textContent = readWon(parseAmount(amount.value)); };
   showAmount();
 
+  // 누를 때마다 지금 금액에 더한다. mousedown 을 막아야 금액 칸의 커서와 자판이 그대로 남는다.
+  const quick = h('div', { class: 'quick' }, QUICK_AMOUNTS.map((man) => h('button', {
+    type: 'button',
+    class: 'chip',
+    onmousedown: (event) => event.preventDefault(),
+    onclick: () => {
+      const sum = Number(amount.value.replace(/\D/g, '')) + man * 10000;
+      amount.value = Math.min(sum, MAX_AMOUNT).toLocaleString('ko-KR');
+      showAmount();
+      reveal();
+    },
+  }, `+${man}만`)));
+
   const date = h('input', { type: 'date', value: record ? record.date : localDay() });
   const memo = h('textarea', { rows: '2' });
   memo.value = record?.memo ?? '';
@@ -141,6 +166,8 @@ export function recordScreen({ ledger, nav, record, person }) {
   // iOS 사파리는 getBoundingClientRect 를 보이는 화면 기준으로 주므로 offsetTop 은 더하지 않는다.
   const reveal = () => {
     if (document.activeElement !== amount) return;
+    // 자판이 뜨기 전에 재면, 사파리가 스스로 미는 것과 겹쳐 금액 칸이 위로 사라진다.
+    if (window.visualViewport.height > window.innerHeight - 100) return;
     const hidden = save.getBoundingClientRect().bottom + 8 - window.visualViewport.height;
     if (hidden > 0) window.scrollBy(0, hidden);
   };
@@ -162,6 +189,7 @@ export function recordScreen({ ledger, nav, record, person }) {
         id: record?.id,
         ...(picker ? picker.value() : { personId: person.id }),
         event: event.input.value,
+        whose: whose.input.value,
         direction: form.elements.direction.value,
         amount: parseAmount(amount.value),
         date: date.value,
@@ -193,9 +221,10 @@ export function recordScreen({ ledger, nav, record, person }) {
         h('div', { class: 'grow' }, h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person)))),
     h('div', { class: 'card' },
       event.node,
+      whose.node,
       h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': '받은 돈 또는 낸 돈' },
         direction(RECEIVED, '받은 돈'), direction(GIVEN, '낸 돈')),
-      h('div', { class: 'field' }, h('label', null, h('span', null, '금액 (원)'), amount), amountText),
+      h('div', { class: 'field' }, h('label', null, h('span', null, '금액 (원)'), amount), quick, amountText),
       h('div', { class: 'field date' },
         h('label', null, h('span', null, '날짜'), date),
         h('button', { type: 'button', class: 'plain', onclick: () => { date.value = ''; } }, '날짜 비우기')),

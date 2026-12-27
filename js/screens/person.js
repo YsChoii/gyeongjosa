@@ -16,7 +16,7 @@ export function personScreen({ ledger, person }) {
         const received = record.direction === RECEIVED;
         return h('li', null, h('a', { href: `#/record/${record.id}` },
           h('div', { class: 'grow' },
-            h('strong', null, record.event),
+            h('strong', null, [record.event, record.whose].filter(Boolean).join(' · ')),
             h('span', { class: 'sub' }, [showDay(record.date), record.memo].filter(Boolean).join(' · '))),
           h('div', { class: 'amounts' },
             h('span', { class: received ? 'received' : 'given' },
