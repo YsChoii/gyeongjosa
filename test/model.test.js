@@ -95,7 +95,7 @@ test('행사로 거르면 합계도 그 행사 기록만', () => {
   assert.equal(result.given, 100000);
 });
 
-test('나도 낸 사람 / 받기만 한 사람', () => {
+test('낸 적 있는 사람 / 받기만 한 사람', () => {
   assert.deepEqual(names(summarize(people, records, { status: 'given' })), ['김하나', '박세찬', '이두리']);
   // 받기만 한 사람은 받은 것이 있어야 한다. 기록 없는 사람은 빠진다.
   assert.deepEqual(names(summarize(people, records, { status: 'notGiven' })), []);

@@ -70,7 +70,7 @@ export function groupByPerson(records) {
   return groups;
 }
 
-// 사람 목록. 걸러 보기는 겹쳐 쓰고, 합계와 '받기만 한 사람'/'나도 낸 사람' 판정은 걸러진 기록만으로 한다.
+// 사람 목록. 걸러 보기는 겹쳐 쓰고, 합계와 '받기만 한 사람'/'낸 적 있는 사람' 판정은 걸러진 기록만으로 한다.
 export function summarize(people, records, filter = {}) {
   const { category = '', subcategory = '', event = '', status = '' } = filter;
   const query = clean(filter.query).toLowerCase();

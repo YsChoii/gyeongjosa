@@ -143,7 +143,7 @@ export function listScreen({ ledger }) {
           update();
         }),
       select('사람',
-        [['', '사람 전체'], ['notGiven', '받기만 한 사람'], ['given', '나도 낸 사람']], filter.status,
+        [['', '사람 전체'], ['notGiven', '받기만 한 사람'], ['given', '낸 적 있는 사람']], filter.status,
         (value) => {
           filter.status = value;
           update();
