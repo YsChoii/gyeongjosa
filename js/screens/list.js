@@ -4,21 +4,6 @@ import { clean, summarize, unsavedCount, usedValues } from '../model.js';
 import { h, won, shortWon, categoryLabel, topBar } from '../dom.js';
 import { draft } from './record.js';
 
-// 행사별 받은 돈·낸 돈 합계. 걸러진 결과 기준이고, 펼친 상태는 남는다.
-let showEvents = false;
-const eventTable = (byEvent) => h('details', {
-  class: 'card by-event',
-  open: showEvents,
-  ontoggle: (toggled) => { showEvents = toggled.target.open; },
-},
-h('summary', null, '행사별 합계'),
-h('table', null,
-  h('thead', null, h('tr', null, h('th', null, '행사'), h('th', null, '받은 돈'), h('th', null, '낸 돈'))),
-  h('tbody', null, byEvent.map(({ event, received, given }) => h('tr', null,
-    h('th', { scope: 'row' }, event),
-    h('td', { class: received ? 'received' : 'sub' }, won(received)),
-    h('td', { class: given ? 'given' : 'sub' }, won(given)))))));
-
 // 다른 화면에 다녀와도 남는다.
 const filter = { query: '', category: '', subcategory: '', event: '', status: '' };
 
@@ -112,10 +97,12 @@ export function listScreen({ ledger }) {
         h('ul', { class: 'card rows people' }, summary.rows.map(personRow)),
       ];
     results.replaceChildren(...[
-      h('p', { class: 'sub summary' },
-        `${summary.rows.length}명 · 받은 돈 ${shortWon(summary.received)} · 낸 돈 ${shortWon(summary.given)}`),
+      // 누르면 합계 화면으로
+      h('a', { class: 'summary', href: '#/totals' },
+        h('span', null,
+          `${summary.rows.length}명 · 받은 돈 ${shortWon(summary.received)} · 낸 돈 ${shortWon(summary.given)}`),
+        h('span', { 'aria-hidden': 'true' }, '›')),
       ...shown,
-      summary.byEvent.length && eventTable(summary.byEvent),
     ].filter(Boolean));
   };
 
@@ -128,6 +115,11 @@ export function listScreen({ ledger }) {
     },
   });
   update();
+  // 글자가 있는 채로 다시 누르면 모두 선택해, 바로 치면 새 검색이 된다. 한 번 더 누르면 커서가 놓인다.
+  // 아이폰은 누른 뒤에 커서를 놓으므로 그 뒤로 미룬다.
+  search.addEventListener('focus', () => {
+    if (search.value) setTimeout(() => search.select(), 50);
+  });
 
   return [
     topBar(h('h1', null, '경조사 장부'), h('a', { href: '#/data' }, '가져오기·내보내기')),

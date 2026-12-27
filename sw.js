@@ -1,7 +1,7 @@
 // 앱 파일을 기기에 담아 오프라인에서도 열리게 한다.
 // 파일을 고치면 VERSION 을 올린다. 그래야 새 파일을 다시 담는다.
 const PREFIX = 'gyeongjosa-';
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = PREFIX + VERSION;
 
 const FILES = [
@@ -15,6 +15,7 @@ const FILES = [
   'js/model.js',
   'js/store.js',
   'js/screens/data.js',
+  'js/screens/totals.js',
   'js/screens/list.js',
   'js/screens/person-form.js',
   'js/screens/person.js',

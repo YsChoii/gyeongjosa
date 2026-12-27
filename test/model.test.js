@@ -1,7 +1,7 @@
 // 이름과 금액은 모두 지어낸 것이다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAmount, parseDate, personKey, summarize, totals, unsavedCount, usedValues } from '../js/model.js';
+import { parseAmount, parseDate, personKey, repayment, summarize, totals, unsavedCount, usedValues } from '../js/model.js';
 import { readWon, shortWon, showDay } from '../js/dom.js';
 
 test('금액: ₩, 쉼표, 공백을 떼고 읽는다', () => {
@@ -163,4 +163,21 @@ test('금액 읽기: 억·만 단위로 끊는다', () => {
 test('화면의 날짜 꼴', () => {
   assert.equal(showDay('2024-05-08'), '2024. 5. 8.');
   assert.equal(showDay(''), '');
+});
+
+test('갚을 돈: 사람마다 남는 것만 더한다', () => {
+  const rows = [
+    { received: 100000, given: 0 },      // 받기만 한 사람: 100,000
+    { received: 100000, given: 30000 },  // 덜 낸 사람: 70,000
+    { received: 50000, given: 200000 },  // 더 낸 사람: 0 (남의 몫을 깎지 않는다)
+    { received: 0, given: 80000 },       // 낸 것만 있는 사람: 0
+    { received: 0, given: 0 },           // 기록 없는 사람
+  ];
+  assert.deepEqual(repayment(rows), { amount: 170000, receivedOnly: 1 });
+  assert.deepEqual(repayment([]), { amount: 0, receivedOnly: 0 });
+});
+
+test('갚을 돈은 행사를 섞어 사람별로 따진다', () => {
+  // 이두리: 결혼 때 50,000 받고 장례 때 30,000 냄 -> 20,000 / 김하나: 같은 만큼 오감 -> 0
+  assert.equal(repayment(summarize(people, records).rows).amount, 20000);
 });

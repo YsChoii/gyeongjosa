@@ -103,6 +103,13 @@ export function summarize(people, records, filter = {}) {
   return result;
 }
 
+// 갚을 돈: 사람마다 (받은 돈 - 낸 돈)이 남는 것만 더한다. 전체에서 빼면 내가 더 낸 사람이
+// 남의 몫을 깎아 버린다. rows 는 summarize 의 결과다.
+export const repayment = (rows) => ({
+  amount: rows.reduce((sum, { received, given }) => sum + Math.max(0, received - given), 0),
+  receivedOnly: rows.filter(({ received, given }) => received > 0 && given === 0).length,
+});
+
 // 마지막으로 내보낸 뒤에 더한 기록 수. 내보낸 적이 없으면 전부다. 고친 것은 세지 않는다.
 export const unsavedCount = (records, lastExportedAt) => (lastExportedAt
   ? records.filter((record) => record.createdAt > lastExportedAt).length

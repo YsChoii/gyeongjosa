@@ -8,6 +8,7 @@ import { personScreen } from './screens/person.js';
 import { personFormScreen } from './screens/person-form.js';
 import { recordScreen } from './screens/record.js';
 import { dataScreen } from './screens/data.js';
+import { totalsScreen } from './screens/totals.js';
 
 const ledger = createLedger(createIndexedDBStore());
 const root = document.getElementById('app');
@@ -36,6 +37,7 @@ function screen() {
 
   if (!first) return listScreen(context);
   if (first === 'data') return dataScreen(context);
+  if (first === 'totals') return totalsScreen(context);
   if (first === 'person' && ledger.getPerson(second)) {
     const person = ledger.getPerson(second);
     return third === 'edit'
