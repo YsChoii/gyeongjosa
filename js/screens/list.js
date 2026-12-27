@@ -4,7 +4,7 @@ import { clean, summarize, unsavedCount, usedValues } from '../model.js';
 import { h, won, shortWon, categoryLabel, topBar } from '../dom.js';
 import { draft } from './record.js';
 
-// 행사별 수입·지출 합계. 걸러진 결과 기준이고, 펼친 상태는 남는다.
+// 행사별 받은 돈·낸 돈 합계. 걸러진 결과 기준이고, 펼친 상태는 남는다.
 let showEvents = false;
 const eventTable = (byEvent) => h('details', {
   class: 'card by-event',
@@ -13,7 +13,7 @@ const eventTable = (byEvent) => h('details', {
 },
 h('summary', null, '행사별 합계'),
 h('table', null,
-  h('thead', null, h('tr', null, h('th', null, '행사'), h('th', null, '수입'), h('th', null, '지출'))),
+  h('thead', null, h('tr', null, h('th', null, '행사'), h('th', null, '받은 돈'), h('th', null, '낸 돈'))),
   h('tbody', null, byEvent.map(({ event, received, given }) => h('tr', null,
     h('th', { scope: 'row' }, event),
     h('td', { class: received ? 'received' : 'sub' }, won(received)),
@@ -47,8 +47,8 @@ const personRow = ({ person, received, given }) =>
     h('div', { class: 'grow' },
       h('strong', null, person.name),
       h('span', { class: 'sub' }, categoryLabel(person))),
-    amountCell('received', '수입', received),
-    amountCell('given', '지출', given)));
+    amountCell('received', '받은 돈', received),
+    amountCell('given', '낸 돈', given)));
 
 function backupNotice({ records, meta }) {
   const count = unsavedCount(records, meta.lastExportedAt);
@@ -108,12 +108,12 @@ export function listScreen({ ledger }) {
       ]
       : [
         h('div', { class: 'columns', 'aria-hidden': 'true' },
-          h('span', { class: 'grow' }), h('span', { class: 'amount' }, '수입'), h('span', { class: 'amount' }, '지출')),
+          h('span', { class: 'grow' }), h('span', { class: 'amount' }, '받은 돈'), h('span', { class: 'amount' }, '낸 돈')),
         h('ul', { class: 'card rows people' }, summary.rows.map(personRow)),
       ];
     results.replaceChildren(...[
       h('p', { class: 'sub summary' },
-        `${summary.rows.length}명 · 수입 ${shortWon(summary.received)} · 지출 ${shortWon(summary.given)}`),
+        `${summary.rows.length}명 · 받은 돈 ${shortWon(summary.received)} · 낸 돈 ${shortWon(summary.given)}`),
       ...shown,
       summary.byEvent.length && eventTable(summary.byEvent),
     ].filter(Boolean));
@@ -143,7 +143,7 @@ export function listScreen({ ledger }) {
           update();
         }),
       select('사람',
-        [['', '사람 전체'], ['notGiven', '아직 안 준 사람'], ['given', '준 사람']], filter.status,
+        [['', '사람 전체'], ['notGiven', '받기만 한 사람'], ['given', '나도 낸 사람']], filter.status,
         (value) => {
           filter.status = value;
           update();

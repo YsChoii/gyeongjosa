@@ -5,10 +5,10 @@ import {
   groupByPerson, parseAmount, parseDate,
 } from './model.js';
 
-export const HEADERS = ['이름', '대분류', '소분류', '행사', '수입 금액', '지출 금액', '날짜(2025-03-02)', '메모'];
-const REQUIRED = ['이름', '대분류', '행사', '수입 금액', '지출 금액'];
-// 옛 이름의 열도 읽는다.
-const OLD_HEADERS = { '수입 금액': '받은 금액', '지출 금액': '준 금액' };
+export const HEADERS = ['이름', '대분류', '소분류', '행사', '받은 금액', '낸 금액', '날짜(2025-03-02)', '메모'];
+const REQUIRED = ['이름', '대분류', '행사', '받은 금액', '낸 금액'];
+// 전에 쓰던 이름의 열도 읽는다.
+const OLD_HEADERS = { '받은 금액': ['수입 금액'], '낸 금액': ['지출 금액', '준 금액'] };
 
 // 머리줄을 포함한 줄 목록. 기록 한 건이 한 줄, 기록 없는 사람은 금액이 빈 한 줄.
 export function toRows(people, records) {
@@ -38,8 +38,9 @@ const headerName = (text) => clean(text).replace(/[(（][^)）]*[)）]/g, '').re
 // rows[0] 이 머리줄. 읽지 못한 줄은 errors 에 줄 번호와 까닭을 남기고 통째로 건너뛴다.
 export function fromRows(rows, options = {}) {
   const columns = (rows[0] ?? []).map(headerName);
-  const find = (header) => (header ? columns.indexOf(headerName(header)) : -1);
-  const indexOf = (header) => (find(header) >= 0 ? find(header) : find(OLD_HEADERS[header]));
+  const indexOf = (header) => [header, ...(OLD_HEADERS[header] ?? [])]
+    .map((name) => columns.indexOf(headerName(name)))
+    .find((index) => index >= 0) ?? -1;
   const missing = REQUIRED.filter((header) => indexOf(header) < 0);
   if (missing.length > 0) {
     throw new Error(`첫 줄에 다음 열이 없음: ${missing.join(', ')}`);
@@ -63,8 +64,8 @@ export function fromRows(rows, options = {}) {
       if (!person.category) throw new Error('대분류가 비었음');
 
       const amounts = [
-        [RECEIVED, parseAmount(cell('수입 금액'))],
-        [GIVEN, parseAmount(cell('지출 금액'))],
+        [RECEIVED, parseAmount(cell('받은 금액'))],
+        [GIVEN, parseAmount(cell('낸 금액'))],
       ].filter(([, amount]) => amount !== null);
 
       const key = personKey(person);

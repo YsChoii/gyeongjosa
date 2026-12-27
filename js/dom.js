@@ -25,6 +25,19 @@ export const showDay = (day) => (day
   ? `${day.split('-').map(Number).join('. ')}.`
   : '');
 
+// 친 금액을 우리말 단위로 읽어 준다. 50,000 과 500,000 을 헷갈리지 않게.
+export const readWon = (amount) => {
+  if (!amount) return '';
+  const rest = amount % 10000;
+  const parts = [
+    [Math.floor(amount / 100000000), '억'],
+    [Math.floor(amount / 10000) % 10000, '만'],
+    [rest, ''],
+  ].filter(([count]) => count > 0)
+    .map(([count, unit]) => `${count.toLocaleString('ko-KR')}${unit}`);
+  return `${parts.join(' ')}${rest ? '원' : ' 원'}`;
+};
+
 export const categoryLabel = (person) =>
   [person.category, person.subcategory].filter(Boolean).join(' · ');
 
@@ -39,8 +52,8 @@ export const topBar = (left, right) =>
 
 export const totalsCard = ({ received, given }, note) =>
   h('div', { class: 'card totals' },
-    h('div', null, h('span', { class: 'sub' }, '수입 합계'), h('strong', null, won(received))),
-    h('div', null, h('span', { class: 'sub' }, '지출 합계'), h('strong', null, won(given))),
+    h('div', null, h('span', { class: 'sub' }, '받은 돈'), h('strong', null, won(received))),
+    h('div', null, h('span', { class: 'sub' }, '낸 돈'), h('strong', null, won(given))),
     note && h('p', { class: 'sub note' }, note));
 
 // 글자 칸 + 이미 쓴 값 단추. 눌러서 고르거나 새로 적는다.

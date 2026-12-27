@@ -20,7 +20,7 @@ export function personScreen({ ledger, person }) {
             h('span', { class: 'sub' }, [showDay(record.date), record.memo].filter(Boolean).join(' · '))),
           h('div', { class: 'amounts' },
             h('span', { class: received ? 'received' : 'given' },
-              `${won(record.amount)} ${received ? '수입' : '지출'}`))));
+              `${won(record.amount)} `, h('span', { class: 'way' }, received ? '받은 돈' : '낸 돈')))));
       })),
     records.length > 0 && h('p', { class: 'footnote' }, '기록을 누르면 고치거나 지울 수 있습니다.'),
     h('div', { class: 'bottom' },

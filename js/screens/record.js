@@ -1,7 +1,7 @@
 // 기록 입력과 고치기
 
 import { RECEIVED, GIVEN, clean, comparePeople, parseAmount, usedValues } from '../model.js';
-import { h, categoryLabel, localDay, topBar, choiceField } from '../dom.js';
+import { h, readWon, categoryLabel, localDay, topBar, choiceField } from '../dom.js';
 
 const FIRST_EVENTS = ['결혼', '장례'];
 
@@ -121,8 +121,13 @@ export function recordScreen({ ledger, nav, record, person }) {
     oninput: () => {
       const digits = amount.value.replace(/\D/g, '').slice(0, 12);
       amount.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+      showAmount();
+      reveal(); // 읽는 글이 생기면 저장 단추가 밀려 내려간다
     },
   });
+  const amountText = h('p', { class: 'reading', 'aria-live': 'polite' });
+  const showAmount = () => { amountText.textContent = readWon(parseAmount(amount.value)); };
+  showAmount();
 
   const date = h('input', { type: 'date', value: record ? record.date : localDay() });
   const memo = h('textarea', { rows: '2' });
@@ -130,6 +135,22 @@ export function recordScreen({ ledger, nav, record, person }) {
 
   const error = h('p', { class: 'error', role: 'alert' });
   const save = h('button', { type: 'submit', class: 'button' }, '저장');
+
+  // 숫자 자판에는 완료 키가 없다. 자판을 닫지 않고 저장을 누를 수 있게 저장 단추까지 밀어 올린다.
+  // iOS 사파리는 getBoundingClientRect 를 보이는 화면 기준으로 주므로 offsetTop 은 더하지 않는다.
+  const reveal = () => {
+    if (document.activeElement !== amount) return;
+    const hidden = save.getBoundingClientRect().bottom + 8 - window.visualViewport.height;
+    if (hidden > 0) window.scrollBy(0, hidden);
+  };
+  amount.addEventListener('focus', () => {
+    // 끝까지 내려가 있으면 더 밀 수 없어 아래에 자리를 만든다. 저장을 누르는 순간 화면이
+    // 움직이지 않도록, 초점이 빠져도 그대로 둔다.
+    form.classList.add('typing');
+    window.visualViewport.addEventListener('resize', reveal);
+    setTimeout(reveal, 400); // 자판이 이미 떠 있으면 resize 가 오지 않는다
+  });
+  amount.addEventListener('blur', () => window.visualViewport.removeEventListener('resize', reveal));
 
   const submit = async (submitted) => {
     submitted.preventDefault();
@@ -171,10 +192,10 @@ export function recordScreen({ ledger, nav, record, person }) {
         h('div', { class: 'grow' }, h('strong', null, person.name), h('span', { class: 'sub' }, categoryLabel(person)))),
     h('div', { class: 'card' },
       event.node,
-      h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': '수입 또는 지출' },
-        direction(RECEIVED, '수입'), direction(GIVEN, '지출')),
-      h('label', { class: 'field' }, h('span', null, '금액 (원)'), amount),
-      h('div', { class: 'field' },
+      h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': '받은 돈 또는 낸 돈' },
+        direction(RECEIVED, '받은 돈'), direction(GIVEN, '낸 돈')),
+      h('div', { class: 'field' }, h('label', null, h('span', null, '금액 (원)'), amount), amountText),
+      h('div', { class: 'field date' },
         h('label', null, h('span', null, '날짜'), date),
         h('button', { type: 'button', class: 'plain', onclick: () => { date.value = ''; } }, '날짜 비우기')),
       h('details', { open: Boolean(record?.memo) }, h('summary', null, '메모'), memo)),

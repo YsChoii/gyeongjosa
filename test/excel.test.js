@@ -64,13 +64,23 @@ test('열 순서가 달라도, 모르는 열이 있어도 읽는다', () => {
   assert.equal(parsed.people[0].name, '한여섯');
 });
 
-test('옛 열 이름(받은 금액, 준 금액)도 읽는다', () => {
-  const parsed = fromRows([
-    ['이름', '대분류', '행사', '받은 금액', '준 금액'],
-    ['한여섯', '친구', '결혼', 30000, 20000],
-  ]);
-  assert.deepEqual(parsed.records.map((r) => [r.direction, r.amount]),
-    [['received', 30000], ['given', 20000]]);
+test('지금까지 쓴 열 이름을 모두 읽는다', () => {
+  for (const [received, given] of [
+    ['받은 금액', '낸 금액'],
+    ['수입 금액', '지출 금액'],
+    ['받은 금액', '준 금액'],
+  ]) {
+    const parsed = fromRows([
+      ['이름', '대분류', '행사', received, given],
+      ['한여섯', '친구', '결혼', 30000, 20000],
+    ]);
+    assert.deepEqual(parsed.records.map((r) => [r.direction, r.amount]),
+      [['received', 30000], ['given', 20000]], `${received}·${given}`);
+  }
+});
+
+test('내보내는 열 이름은 받은 금액·낸 금액', () => {
+  assert.deepEqual(HEADERS.slice(4, 6), ['받은 금액', '낸 금액']);
 });
 
 test('날짜 열은 괄호 설명이 있어도 없어도 읽는다', () => {
@@ -85,7 +95,7 @@ test('날짜 열은 괄호 설명이 있어도 없어도 읽는다', () => {
 });
 
 test('꼭 있어야 하는 열이 없으면 던진다', () => {
-  assert.throws(() => fromRows([['이름', '축의']]), /대분류, 행사, 수입 금액, 지출 금액/);
+  assert.throws(() => fromRows([['이름', '축의']]), /대분류, 행사, 받은 금액, 낸 금액/);
   assert.throws(() => fromRows([]), /이름/);
 });
 

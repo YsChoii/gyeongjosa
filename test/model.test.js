@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseAmount, parseDate, personKey, summarize, totals, unsavedCount, usedValues } from '../js/model.js';
-import { shortWon, showDay } from '../js/dom.js';
+import { readWon, shortWon, showDay } from '../js/dom.js';
 
 test('금액: ₩, 쉼표, 공백을 떼고 읽는다', () => {
   assert.equal(parseAmount(100000), 100000);
@@ -95,13 +95,13 @@ test('행사로 거르면 합계도 그 행사 기록만', () => {
   assert.equal(result.given, 100000);
 });
 
-test('준 사람 / 아직 안 준 사람', () => {
+test('나도 낸 사람 / 받기만 한 사람', () => {
   assert.deepEqual(names(summarize(people, records, { status: 'given' })), ['김하나', '박세찬', '이두리']);
-  // 안 준 사람은 받은 것이 있어야 한다. 기록 없는 사람은 빠진다.
+  // 받기만 한 사람은 받은 것이 있어야 한다. 기록 없는 사람은 빠진다.
   assert.deepEqual(names(summarize(people, records, { status: 'notGiven' })), []);
 });
 
-test('행사를 고른 상태의 안 준 사람은 그 행사 기록만으로 가린다', () => {
+test('행사를 고른 상태의 받기만 한 사람은 그 행사 기록만으로 가린다', () => {
   const result = summarize(people, records, { event: '결혼', status: 'notGiven' });
   assert.deepEqual(names(result), ['이두리']); // 장례 때 준 것은 보지 않는다
   assert.equal(result.received, 50000);
@@ -141,6 +141,23 @@ test('한 줄 합계: 만 단위로 줄이되 반올림하지 않는다', () => 
   assert.equal(shortWon(0), '0원');
   assert.equal(shortWon(5000), '5,000원');
   assert.equal(shortWon(105500), '105,500원');
+});
+
+test('금액 읽기: 억·만 단위로 끊는다', () => {
+  const cases = [
+    [null, ''],
+    [0, ''],
+    [5000, '5,000원'],
+    [50000, '5만 원'],
+    [100000, '10만 원'],
+    [500000, '50만 원'],
+    [1050000, '105만 원'],
+    [55000, '5만 5,000원'],
+    [100000000, '1억 원'],
+    [150000000, '1억 5,000만 원'],
+    [100003000, '1억 3,000원'],
+  ];
+  for (const [amount, text] of cases) assert.equal(readWon(amount), text, String(amount));
 });
 
 test('화면의 날짜 꼴', () => {
