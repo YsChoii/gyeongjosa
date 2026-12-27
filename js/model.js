@@ -75,7 +75,8 @@ export function summarize(people, records, filter = {}) {
   const { category = '', subcategory = '', event = '', status = '' } = filter;
   const query = clean(filter.query).toLowerCase();
   const groups = groupByPerson(records);
-  const result = { rows: [], received: 0, given: 0 };
+  const result = { rows: [], received: 0, given: 0, byEvent: [] };
+  const counted = []; // 합계에 들어간 기록
 
   for (const person of people) {
     if (query && !person.name.toLowerCase().includes(query)) continue;
@@ -92,10 +93,13 @@ export function summarize(people, records, filter = {}) {
     if (status === 'notGiven' && !(received > 0 && given === 0)) continue;
 
     result.rows.push({ person, received, given });
+    counted.push(...own);
     result.received += received;
     result.given += given;
   }
   result.rows.sort((a, b) => comparePeople(a.person, b.person));
+  result.byEvent = usedValues(counted, 'event').map((name) =>
+    ({ event: name, ...totals(counted.filter((record) => record.event === name)) }));
   return result;
 }
 

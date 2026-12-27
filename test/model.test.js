@@ -106,6 +106,18 @@ test('행사를 고른 상태의 안 준 사람은 그 행사 기록만으로 �
   assert.equal(result.received, 50000);
 });
 
+test('행사별 합계: 걸러진 결과 기준', () => {
+  assert.deepEqual(summarize(people, records).byEvent, [
+    { event: '결혼', received: 150000, given: 100000 },
+    { event: '장례', received: 0, given: 80000 },
+  ]);
+  assert.deepEqual(summarize(people, records, { category: '친구' }).byEvent, [
+    { event: '결혼', received: 50000, given: 0 },
+    { event: '장례', received: 0, given: 80000 },
+  ]);
+  assert.deepEqual(summarize(people, records, { query: '없음' }).byEvent, []);
+});
+
 test('이미 쓴 값', () => {
   assert.deepEqual(usedValues(people, 'category'), ['가족', '친구', '회사']);
   assert.deepEqual(usedValues(people, 'subcategory'), ['대학교', '중학교', 'A사']);

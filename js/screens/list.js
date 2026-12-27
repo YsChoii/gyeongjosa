@@ -3,6 +3,21 @@
 import { summarize, usedValues } from '../model.js';
 import { h, won, categoryLabel, topBar, totalsCard } from '../dom.js';
 
+// 행사별 받은 합계·준 합계. 걸러진 결과 기준이고, 펼친 상태는 남는다.
+let showEvents = false;
+const eventTable = (byEvent) => h('details', {
+  class: 'card by-event',
+  open: showEvents,
+  ontoggle: (toggled) => { showEvents = toggled.target.open; },
+},
+h('summary', null, '행사별 합계'),
+h('table', null,
+  h('thead', null, h('tr', null, h('th', null, '행사'), h('th', null, '받음'), h('th', null, '줌'))),
+  h('tbody', null, byEvent.map(({ event, received, given }) => h('tr', null,
+    h('th', { scope: 'row' }, event),
+    h('td', { class: received ? 'received' : 'sub' }, won(received)),
+    h('td', { class: given ? 'given' : 'sub' }, won(given)))))));
+
 // 다른 화면에 다녀와도 남는다.
 const filter = { query: '', category: '', subcategory: '', event: '', status: '' };
 
@@ -49,6 +64,7 @@ export function listScreen({ ledger }) {
     }
     results.replaceChildren(
       totalsCard(summary, `${summary.rows.length}명`),
+      ...(summary.byEvent.length ? [eventTable(summary.byEvent)] : []),
       empty
         ? h('p', { class: 'empty' }, empty)
         : h('ul', { class: 'card rows' }, summary.rows.map(({ person, received, given }) =>
