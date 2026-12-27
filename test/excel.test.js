@@ -141,3 +141,19 @@ test('첫 줄이 비어 있으면 머리줄이 없다고 알린다', () => {
   const bytes = XLSX.write(book, { type: 'array', bookType: 'xlsx' });
   assert.throws(() => fromRows(readWorkbook(XLSX, new Uint8Array(bytes)).rows), /첫 줄/);
 });
+
+test('백업한 파일을 그대로 합치면 하나도 늘지 않는다 (여러 줄 메모, 빈 날짜 포함)', async () => {
+  let n = 0;
+  const ledger = createLedger(createMemoryStore(), { newId: () => `id${n++}` });
+  const person = { name: '김하나', category: '회사', subcategory: '' };
+  const gift = { event: '결혼', direction: 'received', amount: 100000 };
+  await ledger.saveRecord({ person, ...gift, date: '2025-03-02', memo: '첫 줄\n둘째 줄 & <기호>' });
+  await ledger.saveRecord({ person, ...gift, date: '', memo: '' });
+  await ledger.saveRecord({ person, ...gift, date: '', memo: '' });
+  const bytes = writeWorkbook(XLSX, toRows(ledger.state.people, ledger.state.records));
+  const { rows, date1904 } = readWorkbook(XLSX, new Uint8Array(bytes));
+  const parsed = fromRows(rows, { date1904 });
+  assert.equal(parsed.records.length, 3);
+  assert.equal(ledger.countMissing(parsed.records), 0);
+  assert.deepEqual(await ledger.importData(parsed, 'merge'), { people: 0, records: 0 });
+});

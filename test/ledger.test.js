@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLedger, DuplicatePersonError } from '../js/ledger.js';
 import { createMemoryStore } from '../js/store.js';
+import { personKey } from '../js/model.js';
 import { fromRows, HEADERS } from '../js/excel.js';
 
 const hana = { name: '김하나', category: '회사', subcategory: 'A사' };
@@ -76,7 +77,7 @@ test('사람을 지우면 그 사람의 기록만 같이 지운다', async () =>
   assert.equal(ledger.state.records.length, 1);
 });
 
-test('가져오기: 덧붙이기와 모두 지우고 가져오기', async () => {
+test('가져오기: 그대로 더하기와 복원', async () => {
   const ledger = makeLedger();
   await ledger.saveRecord({ person: hana, ...gift });
   const parsed = fromRows([
@@ -110,4 +111,51 @@ test('더한 때는 새로 넣을 때와 덧붙일 때만 남고, 고쳐도 그�
   assert.equal(ledger.state.records.filter((r) => r.createdAt === time).length, 1);
   await ledger.importData(parsed, 'replace');
   assert.equal(ledger.state.records.filter((r) => r.createdAt).length, 0);
+});
+
+// 합치기
+const row = (who, fields) => ({ personKey: personKey(who), ...gift, ...fields });
+const file = (...records) => ({ people: [hana], records, errors: [] });
+
+test('합치기: 전부 같은 파일은 몇 번을 합쳐도 늘지 않는다', async () => {
+  const ledger = makeLedger();
+  const parsed = file(row(hana), row(hana, { event: '장례', direction: 'given', date: '2024-05-08' }));
+  await ledger.importData(parsed, 'replace');
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal(ledger.countMissing(parsed.records), 0);
+    assert.deepEqual(await ledger.importData(parsed, 'merge'), { people: 0, records: 0 });
+  }
+  assert.equal(ledger.state.records.length, 2);
+  assert.equal(ledger.state.people.length, 1);
+});
+
+test('합치기: 앱에 없는 기록만 더하고, 새 사람은 만든다', async () => {
+  const ledger = makeLedger(createMemoryStore(), () => '2026-12-27T00:00:00.000Z');
+  await ledger.saveRecord({ person: hana, ...gift });
+  const duri = { name: '이두리', category: '친구', subcategory: '' };
+  const parsed = { people: [hana, duri], records: [row(hana), row(duri, { amount: 50000 })], errors: [] };
+  assert.equal(ledger.countMissing(parsed.records), 1);
+  assert.deepEqual(await ledger.importData(parsed, 'merge'), { people: 1, records: 1 });
+  assert.equal(ledger.state.records.length, 2);
+  assert.ok(ledger.state.records.every((record) => record.createdAt));
+});
+
+test('합치기: 똑같은 기록은 개수까지 센다', async () => {
+  const ledger = makeLedger();
+  await ledger.saveRecord({ person: hana, ...gift });
+  const parsed = file(row(hana), row(hana));
+  assert.equal((await ledger.importData(parsed, 'merge')).records, 1);
+  assert.equal((await ledger.importData(parsed, 'merge')).records, 0);
+  assert.equal(ledger.state.records.length, 2);
+});
+
+test('합치기: 메모·날짜·금액·방향·분류가 다르면 다른 기록이다', async () => {
+  const ledger = makeLedger();
+  await ledger.saveRecord({ person: hana, ...gift });
+  const other = { ...hana, subcategory: 'B사' };
+  const records = [
+    row(hana, { memo: '두 번째' }), row(hana, { date: '2024-05-08' }),
+    row(hana, { amount: 50000 }), row(hana, { direction: 'given' }), row(other),
+  ];
+  assert.equal(ledger.countMissing(records), records.length);
 });

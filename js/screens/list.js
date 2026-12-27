@@ -79,7 +79,7 @@ export function listScreen({ ledger }) {
     if (summary.rows.length === 0 && query) {
       empty = '해당하는 사람이 없습니다.';
     } else if (people.length === 0) {
-      empty = '아직 기록이 없습니다. 아래 "기록 더하기"로 넣거나, 위의 "가져오기·내보내기"에서 엑셀을 가져오세요.';
+      empty = '아직 기록이 없습니다. 아래 "기록 더하기"로 넣거나, 위의 "백업·복원"에서 엑셀을 가져오세요.';
     } else if (summary.rows.length === 0) {
       empty = '해당하는 사람이 없습니다.';
     }
@@ -122,7 +122,7 @@ export function listScreen({ ledger }) {
   });
 
   return [
-    topBar(h('h1', null, '경조사 장부'), h('a', { href: '#/data' }, '가져오기·내보내기')),
+    topBar(h('h1', null, '경조사 장부'), h('a', { href: '#/data' }, '백업·복원')),
     search,
     h('div', { class: 'filters' },
       select('분류', categories, chosen(), (value) => {
