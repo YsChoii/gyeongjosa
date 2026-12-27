@@ -73,8 +73,8 @@ export function listScreen({ ledger }) {
               h('strong', null, person.name),
               h('span', { class: 'sub' }, categoryLabel(person))),
             h('div', { class: 'amounts' },
-              h('span', { class: received ? 'received' : 'sub' }, `수입 ${won(received)}`),
-              h('span', { class: given ? 'given' : 'sub' }, `지출 ${won(given)}`)))))),
+              h('span', { class: received ? 'received' : 'sub' }, `${won(received)} 수입`),
+              h('span', { class: given ? 'given' : 'sub' }, `${won(given)} 지출`)))))),
     );
   };
 
