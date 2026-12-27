@@ -3,6 +3,7 @@
 import { createLedger } from './ledger.js';
 import { createIndexedDBStore } from './store.js';
 import { h } from './dom.js';
+import { isBusy, watchUpdates } from './update.js';
 import { listScreen } from './screens/list.js';
 import { personScreen } from './screens/person.js';
 import { personFormScreen } from './screens/person-form.js';
@@ -73,7 +74,17 @@ function render() {
   onList = !location.hash.slice(1).split('/').filter(Boolean).length;
   root.replaceChildren(...view);
   window.scrollTo(0, onList ? listScroll : 0);
+  applyUpdate(); // 입력하느라 미뤄 둔 새 판
 }
+
+const applyUpdate = navigator.serviceWorker
+  ? watchUpdates({
+    serviceWorker: navigator.serviceWorker,
+    document,
+    reload: () => location.reload(),
+    busy: () => isBusy(location.hash, document.activeElement),
+  })
+  : () => {};
 
 window.addEventListener('hashchange', () => {
   if (history.state?.depth === undefined) history.replaceState({ depth: depth + 1 }, '');
@@ -85,5 +96,4 @@ ledger.load().then(render).catch((error) => {
   root.replaceChildren(h('p', { class: 'error' }, `자료를 열지 못했습니다. ${error.message}`));
 });
 
-navigator.serviceWorker?.register('sw.js');
 navigator.storage?.persist?.();
