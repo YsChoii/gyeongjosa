@@ -105,19 +105,6 @@ input[type="file"] { width: 100%; min-height: 44px; }
 
 .field { display: block; margin-bottom: 0.75rem; }
 form.typing { padding-bottom: 20rem; }
-/* 기록 입력의 저장. 첫 화면의 .bottom 처럼 화면 아래에 붙고, 자판이 뜨면 제자리로 간다. */
-.savebar {
-  position: sticky;
-  bottom: 0;
-  margin: 0 -1rem;
-  padding: 0.75rem 1rem calc(env(safe-area-inset-bottom) + 0.75rem);
-  background: linear-gradient(transparent, var(--bg) 0.75rem);
-}
-.savebar .button { margin-top: 0; }
-/* main 의 아래 여백은 붙박이 단추 몫이다. 여기서는 화면 끝까지 내려도 저장이 맨 아래에 있게 없앤다. */
-main:has(.savebar) { padding-bottom: 0; }
-.savebar + .danger { margin-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
-.keyboard .savebar { position: static; }
 .reading { margin: 0.25rem 0 0; font-weight: 600; }
 .reading:empty { display: none; }
 .field.date { display: flex; align-items: flex-end; gap: 0.75rem; }

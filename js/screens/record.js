@@ -8,19 +8,6 @@ const FIRST_WHOSE = ['본인', '부모', '조부모'];
 const QUICK_AMOUNTS = [1, 5, 10]; // 만 원
 const MAX_AMOUNT = 999999999999; // 금액 칸은 12자리까지
 
-const keyboardUp = () => window.visualViewport.height <= window.innerHeight - 100;
-
-// 자판이 없을 때 저장 단추는 화면 아래에 붙어 있다. 자판이 뜨면 붙인 채로는 뒤에 숨어 제자리로 돌리고,
-// 내려가면 다시 붙이면서 저장을 밀어 올리려고 만든 아래 자리도 없앤다. 초점이 아니라 자판을 보는 것은
-// 저장을 누르는 순간에 단추가 손가락 밑에서 옮겨 가지 않게 하려는 것이다.
-let keyboard = false;
-window.visualViewport?.addEventListener('resize', () => {
-  if (keyboard === keyboardUp()) return;
-  keyboard = !keyboard;
-  document.documentElement.classList.toggle('keyboard', keyboard);
-  if (!keyboard) document.querySelector('form.typing')?.classList.remove('typing');
-});
-
 // 첫 화면에서 검색한 이름을 넘겨받는 자리. 주소에 이름을 싣지 않으려고 여기 둔다.
 export const draft = { name: '' };
 
@@ -176,12 +163,13 @@ export function recordScreen({ ledger, nav, record, person }) {
   const reveal = () => {
     if (document.activeElement !== amount) return;
     // 자판이 뜨기 전에 재면, 사파리가 스스로 미는 것과 겹쳐 금액 칸이 위로 사라진다.
-    if (!keyboardUp()) return;
+    if (window.visualViewport.height > window.innerHeight - 100) return;
     const hidden = save.getBoundingClientRect().bottom + 8 - window.visualViewport.height;
     if (hidden > 0) window.scrollBy(0, hidden);
   };
   amount.addEventListener('focus', () => {
-    // 끝까지 내려가 있으면 더 밀 수 없어 아래에 자리를 만든다. 자판이 내려갈 때 없앤다.
+    // 끝까지 내려가 있으면 더 밀 수 없어 아래에 자리를 만든다. 저장을 누르는 순간 화면이
+    // 움직이지 않도록, 초점이 빠져도 그대로 둔다.
     form.classList.add('typing');
     window.visualViewport.addEventListener('resize', reveal);
     setTimeout(reveal, 400); // 자판이 이미 떠 있으면 resize 가 오지 않는다
@@ -240,7 +228,8 @@ export function recordScreen({ ledger, nav, record, person }) {
         h('label', null, h('span', null, '날짜'), date),
         h('button', { type: 'button', class: 'plain', onclick: () => { date.value = ''; } }, '날짜 비우기')),
       h('details', { open: Boolean(record?.memo) }, h('summary', null, '메모'), memo)),
-    h('div', { class: 'savebar' }, error, save),
+    error,
+    save,
     record && h('button', { type: 'button', class: 'button danger', onclick: remove }, '이 기록 지우기'));
 
   // 사람을 고르거나 새로 더하기를 누르면, 앞서 뜬 안내는 지운다.
