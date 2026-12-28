@@ -68,8 +68,6 @@ export function dataScreen({ ledger }) {
     const { people, records } = ledger.state;
     const hasData = people.length > 0;
     const existing = ledger.countExisting(parsed.people);
-    const newPeople = parsed.people.length - existing;
-    const newRecords = ledger.countMissing(parsed.records);
     let mode = hasData ? '' : 'append';
 
     const outcome = h('p', { class: 'outcome' });
@@ -97,17 +95,13 @@ export function dataScreen({ ledger }) {
 
     // 고른 방식에 따라 실제로 들어갈 것을 보여 준다.
     const update = () => {
-      const skipped = parsed.records.length - newRecords;
       outcome.textContent = {
         replace: `사람 ${parsed.people.length}명, 기록 ${parsed.records.length}건으로 바뀝니다.`,
-        merge: `새 기록 ${newRecords}건, 이미 있는 기록 ${skipped}건은 건너뜀`
-          + (newPeople ? ` (새 사람 ${newPeople}명)` : ''),
         append: hasData ? `기록 ${parsed.records.length}건이 모두 더해집니다.` : '',
       }[mode] ?? '';
       confirmButton.textContent =
-        { replace: '복원하기', merge: '합치기', append: hasData ? '더하기' : '가져오기' }[mode] ?? '방식을 고르세요';
-      confirmButton.disabled = !mode || parsed.people.length === 0
-        || (mode === 'merge' && newRecords === 0 && newPeople === 0);
+        { replace: '복원하기', append: hasData ? '더하기' : '가져오기' }[mode] ?? '방식을 고르세요';
+      confirmButton.disabled = !mode || parsed.people.length === 0;
     };
 
     const choice = (value, text, detail) => h('label', { class: 'choice' },
@@ -132,8 +126,7 @@ export function dataScreen({ ledger }) {
         : []),
       ...(hasData
         ? [choice('replace', '복원', `지금 자료(사람 ${people.length}명, 기록 ${records.length}건)를 모두 지우고 이 파일로 바꿉니다.`),
-          choice('merge', '합치기', '앱에 없는 기록만 더합니다.'),
-          choice('append', '그대로 더하기', '같은 기록이 있어도 또 넣습니다.')]
+          choice('append', '더하기', '같은 기록이 있어도 또 넣습니다.')]
         : []),
       outcome,
       error,

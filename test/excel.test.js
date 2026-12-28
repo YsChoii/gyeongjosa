@@ -142,7 +142,7 @@ test('첫 줄이 비어 있으면 머리줄이 없다고 알린다', () => {
   assert.throws(() => fromRows(readWorkbook(XLSX, new Uint8Array(bytes)).rows), /첫 줄/);
 });
 
-test('백업한 파일을 그대로 합치면 하나도 늘지 않는다 (여러 줄 메모, 빈 날짜 포함)', async () => {
+test('백업한 파일로 복원하면 같은 기록이 되고, 더하면 또 들어간다 (여러 줄 메모, 빈 날짜 포함)', async () => {
   let n = 0;
   const ledger = createLedger(createMemoryStore(), { newId: () => `id${n++}` });
   const person = { name: '김하나', category: '회사', subcategory: '' };
@@ -154,8 +154,11 @@ test('백업한 파일을 그대로 합치면 하나도 늘지 않는다 (여러
   const { rows, date1904 } = readWorkbook(XLSX, new Uint8Array(bytes));
   const parsed = fromRows(rows, { date1904 });
   assert.equal(parsed.records.length, 3);
-  assert.equal(ledger.countMissing(parsed.records), 0);
-  assert.deepEqual(await ledger.importData(parsed, 'merge'), { people: 0, records: 0 });
+  const contents = () => ledger.state.records.map((r) => `${r.date}|${r.memo}|${r.amount}`).sort();
+  const before = contents();
+  await ledger.importData(parsed, 'replace');
+  assert.deepEqual(contents(), before);
+  assert.deepEqual(await ledger.importData(parsed, 'append'), { people: 0, records: 3 });
 });
 
 test('누구 열이 없는 예전 파일도 읽고, 있으면 함께 읽는다', () => {
